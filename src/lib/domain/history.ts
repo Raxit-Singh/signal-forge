@@ -105,18 +105,18 @@ export function historyWarnings(i: {
     if (est >= i.allowanceRemaining) {
       out.push({
         level: "warning",
-        message: `At the rate measured over the last ${i.measured.overDays} days (about ${fmt(Math.round(i.measured.perDay))} relevant mentions a day), ${i.days} days of history could be about ${fmt(est)} mentions — more than the ${fmt(i.allowanceRemaining)} left in this billing period. A shorter period, such as ${RECOMMENDED_DAYS} days, leaves room for ongoing monitoring.`,
+        message: `This could bring about ${fmt(est)} mentions (based on the last ${i.measured.overDays} days), more than the ${fmt(i.allowanceRemaining)} you have left. Try ${RECOMMENDED_DAYS} days.`,
       });
     }
   } else if (i.broadKeywords.length > 0) {
     out.push({
       level: "warning",
-      message: `${quoteList(i.broadKeywords)} ${i.broadKeywords.length === 1 ? "is a broad keyword" : "are broad keywords"}: they may produce more than ${fmt(i.allowance)} mentions. A large historical search could use your ${i.planName} plan's monthly allowance before ongoing monitoring begins. We recommend starting with the last ${RECOMMENDED_DAYS} days.`,
+      message: `${quoteList(i.broadKeywords)} may bring more than ${fmt(i.allowance)} mentions. Start with ${RECOMMENDED_DAYS} days.`,
     });
   } else if (i.days > RECOMMENDED_DAYS) {
     out.push({
       level: "info",
-      message: `How many mentions ${i.days} days will produce can't be known in advance. Historical and new mentions use the same allowance (${fmt(i.allowanceRemaining)} left this period); the search pauses — keeping what it found — if the allowance runs out.`,
+      message: `Old and new mentions share the ${fmt(i.allowanceRemaining)} you have left this month. The search pauses if they run out.`,
     });
   }
   return out;

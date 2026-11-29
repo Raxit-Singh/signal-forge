@@ -24,7 +24,7 @@ export default async function AddProductPage() {
       <StepHeader
         step={1}
         title="Add your product"
-        description="Tell us what to listen for. Only the name is required — the rest improves matching and later analysis."
+        description="Only the name is required."
       />
       {!canManage ? (
         <Card><CardContent>Only workspace admins can add products. Ask an owner or admin to add it.</CardContent></Card>

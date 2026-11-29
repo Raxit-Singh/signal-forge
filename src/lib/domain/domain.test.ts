@@ -218,7 +218,7 @@ test("keyword allowance: per-workspace plan limit; onboarding suggestions beyond
     { planName: "Free", max: 1, available: 1 },
   );
   assert.deepEqual(fitted.map((a) => a.enabled), [true, false, false]);
-  assert.match(fitted[1]!.reason!, /Free plan includes 1 active keyword/);
+  assert.match(fitted[1]!.reason!, /your plan allows 1 keyword/);
 });
 
 test("plan rows carry keyword allowance, refresh target and retirement", () => {

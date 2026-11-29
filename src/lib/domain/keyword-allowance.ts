@@ -9,7 +9,7 @@ export interface KeywordAllowance {
 }
 
 export function overAllowanceReason(allowance: KeywordAllowance): string {
-  return `Off: your ${allowance.planName} plan includes ${allowance.max} active keyword${allowance.max === 1 ? "" : "s"}. Turn another off to use this one, or change plan.`;
+  return `Off: your plan allows ${allowance.max} keyword${allowance.max === 1 ? "" : "s"}.`;
 }
 
 /** Suggestions beyond the allowance start switched off (the user picks which ones stay on). */

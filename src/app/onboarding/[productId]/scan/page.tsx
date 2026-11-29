@@ -40,7 +40,7 @@ export default async function HistoryStep({ params }: { params: Promise<{ produc
       <StepHeader
         step={4}
         title="Historical search"
-        description="Choose how far back to look for existing conversations about your product."
+        description="Find what people have already said about your product."
       />
       <Card>
         <CardContent className="grid gap-4">

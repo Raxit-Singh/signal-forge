@@ -33,7 +33,7 @@ export default async function OnboardingIndex() {
         <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">Welcome</p>
         <h1 className="text-[32px] font-medium leading-[1.05] tracking-[-0.035em] sm:text-[44px]">Create your workspace</h1>
         <p className="max-w-[58ch] text-[14px] text-muted-foreground">
-          A workspace holds your products, data sources and billing. You can invite teammates later. Setup takes about two minutes.
+          Usually your company or team. Setup takes about two minutes.
         </p>
       </div>
       <Card className="rise" style={{ ["--d" as string]: "80ms" }}>

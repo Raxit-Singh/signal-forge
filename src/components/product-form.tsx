@@ -34,7 +34,7 @@ export function ProductForm({ mode, product }: { mode: "create" | "edit"; produc
 
       <Field name="description" label="What does it do?" optional multiline rows={3} maxLength={2000}
         defaultValue={v("description")} state={state}
-        hint="One or two sentences. Used to tell real mentions apart from unrelated ones." />
+        hint="One sentence. Helps us skip unrelated posts." />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field name="category" label="Category" optional maxLength={80} defaultValue={v("category")} state={state}
@@ -55,7 +55,7 @@ export function ProductForm({ mode, product }: { mode: "create" | "edit"; produc
             placeholder="owner/repo or https://github.com/owner/repo" />
           <Field name="appStoreUrl" label="App Store URL" optional defaultValue={v("app_store_url")} state={state}
             placeholder="https://apps.apple.com/…/id123456789" inputMode="url"
-            hint="Add it to collect your iPhone app's reviews." />
+            hint="To collect your app reviews." />
         </div>
         {/* Google Play reviews need a Play Console connection first, so its link is asked for there
             (Settings → Connections), not when a product is created. */}

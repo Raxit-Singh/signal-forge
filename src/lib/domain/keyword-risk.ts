@@ -42,20 +42,13 @@ export function assessKeywordRisk(term: string, product: { name?: string | null;
   if (HIGH_VOLUME.has(lower) || HIGH_VOLUME_PHRASES.has(lower) || (words.length === 1 && HIGH_VOLUME.has(words[0]!))) reasons.push("high_volume");
   if (reasons.length === 0) return null;
 
-  const parts: string[] = [];
-  if (reasons.includes("short")) parts.push("very short, so it matches many unrelated words and acronyms");
-  if (reasons.includes("ambiguous")) parts.push("also an everyday word or another product's name, so it may match unrelated discussions");
-  if (reasons.includes("high_volume")) parts.push("very widely discussed, so mention volume may be high");
-  const message = `“${t}” is ${parts.join("; ")}. It may use your monthly mention allowance quickly; relevance filtering removes unrelated results it can recognise.`;
+  const why = reasons.includes("short") ? "is very short" : reasons.includes("ambiguous") ? "has other meanings" : "is widely discussed";
+  const message = `“${t}” ${why}, so it may bring many posts and use up your mentions fast.`;
 
   const ideas = [product.domain, product.category, product.name && product.name.toLowerCase() !== lower ? product.name : null]
     .filter((x): x is string => Boolean(x && x.trim()));
   const hasContext = (product.contextTerms ?? []).length > 0;
-  const suggestion = hasContext
-    ? null
-    : ideas.length
-      ? `Consider adding context words such as ${ideas.slice(0, 2).map((x) => `“${x}”`).join(" or ")} so only matching discussions count.`
-      : "Consider adding context words (your category or domain) so only matching discussions count.";
+  const suggestion = hasContext ? null : ideas.length ? `Add a word like ${ideas.slice(0, 2).map((x) => `“${x}”`).join(" or ")} to narrow it.` : "Add a word to narrow it.";
   return { term: t, reasons, message, suggestion };
 }
 

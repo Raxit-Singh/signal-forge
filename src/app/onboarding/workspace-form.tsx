@@ -9,8 +9,7 @@ export function CreateWorkspaceForm() {
   return (
     <form action={action} className="grid gap-4" noValidate>
       <FormMessage state={state} />
-      <Field name="name" label="Workspace name" placeholder="Acme Inc." maxLength={80} required autoFocus state={state}
-        hint="Usually your company or team name." />
+      <Field name="name" label="Workspace name" placeholder="Acme Inc." maxLength={80} required autoFocus state={state} />
       <div className="flex justify-end">
         <SubmitButton pendingLabel="Creating…">Continue</SubmitButton>
       </div>

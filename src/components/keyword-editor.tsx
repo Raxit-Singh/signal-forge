@@ -22,15 +22,6 @@ export interface EditableAlias {
   reason?: string;
 }
 
-const KIND_LABEL: Record<AliasKind, string> = {
-  exact_name: "Name",
-  abbreviation: "Abbreviation",
-  domain: "Website",
-  misspelling: "Variant",
-  handle: "Handle",
-  custom: "Custom",
-};
-
 function parseTerms(s: string) {
   return s.split(",").map((t) => t.trim()).filter((t) => t.length >= 2).slice(0, 20);
 }
@@ -51,7 +42,6 @@ export function KeywordEditor({
   const [draft, setDraft] = useState("");
   const [state, action] = useActionState(saveAliasesAction, idle);
   const addId = useId();
-  const owner = productName ?? "your product";
 
   const update = (i: number, patch: Partial<EditableAlias>) =>
     setAliases((list) => list.map((a, j) => (j === i ? { ...a, ...patch } : a)));
@@ -93,7 +83,7 @@ export function KeywordEditor({
   // Why Save is greyed out, said next to it.
   const blocked = overLimit ? null
     : enabledCount === 0
-      ? waiting ? `Add at least one word for “${waiting.term}” above to save.` : "Switch on at least one keyword to save."
+      ? waiting ? `Add a word for “${waiting.term}” to save.` : "Switch on a keyword to save."
       : null;
 
   return (
@@ -131,12 +121,11 @@ export function KeywordEditor({
                   />
                   <span className={cn("truncate text-[14px] font-medium", !a.enabled && "font-normal text-muted-foreground")}>{a.term}</span>
                 </label>
-                <Badge>{KIND_LABEL[a.kind]}</Badge>
                 {brand && !needsContext && <Badge tone="info">Always on</Badge>}
-                {needsContext && <Badge tone="warning">Needs a word to switch on</Badge>}
+                {needsContext && <Badge tone="warning">Add a word</Badge>}
                 <div className="ml-auto flex items-center gap-1">
                   <label className="flex items-center gap-1.5 text-xs text-muted-foreground"
-                    title="Tick this when the word also means something else (like “notion” or “abc”). It then counts only in posts that also contain a word you choose.">
+                    title="Tick if this word also means something else, like “notion” or “abc”.">
                     <input
                       type="checkbox"
                       className="size-3.5 accent-[var(--primary)]"
@@ -165,16 +154,11 @@ export function KeywordEditor({
                   )}
                 </div>
               </div>
-              {!a.isAmbiguous && a.reason && <p className="text-xs text-muted-foreground">{a.reason}</p>}
+              {!a.isAmbiguous && !a.enabled && a.reason && <p className="text-xs text-muted-foreground">{a.reason}</p>}
               {a.isAmbiguous && (
                 <div className={cn("grid gap-3 rounded-xl p-3", needsContext ? "bg-warning/[0.07] ring-1 ring-warning/25" : "bg-foreground/[0.03]")}>
-                  <p className="text-[13px] leading-relaxed text-muted-foreground">
-                    <span className="font-medium text-foreground">“{a.term}” also means other things</span>, so on its own it would
-                    collect posts that aren&apos;t about {owner}. Add a word people write next to it, such as your website, what {owner} does
-                    or a feature name. Only posts that contain “{a.term}” <em>and</em> one of these words are collected.
-                  </p>
                   <label className="grid gap-1.5 text-xs">
-                    <span className="font-medium text-foreground">Collect a post only if it also contains</span>
+                    <span className="text-[13px] font-medium text-foreground">Only posts that also mention</span>
                     <Input
                       value={words.context}
                       placeholder={contextSuggestions[0] ? `e.g. ${contextSuggestions.slice(0, 3).join(", ")}` : "e.g. yourproduct.com, app, the thing it does"}
@@ -182,11 +166,9 @@ export function KeywordEditor({
                       // Committed on every keystroke (not blur) so the switch above is never stale.
                       onChange={(e) => setContext(i, e.target.value)}
                     />
-                    <span className="text-muted-foreground">Separate words with commas. One match is enough.</span>
                   </label>
                   {offered.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="text-muted-foreground">Suggestions:</span>
                       {offered.map((w) => (
                         <button key={w} type="button"
                           onClick={() => setContext(i, [...a.contextTerms, w].join(", "))}
@@ -196,9 +178,11 @@ export function KeywordEditor({
                       ))}
                     </div>
                   )}
-                  <label className="grid gap-1.5 text-xs">
-                    <span className="text-muted-foreground">Skip posts that contain (optional)</span>
+                  <details className="text-xs" open={a.negativeTerms.length > 0}>
+                    <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">Words to skip</summary>
                     <Input
+                      className="mt-1.5"
+                      aria-label={`Skip posts about ${a.term} that mention`}
                       value={words.skip}
                       placeholder="e.g. ABC News, television"
                       onChange={(e) => {
@@ -206,7 +190,7 @@ export function KeywordEditor({
                         update(i, { negativeTerms: parseTerms(e.target.value) });
                       }}
                     />
-                  </label>
+                  </details>
                 </div>
               )}
             </li>
@@ -215,10 +199,9 @@ export function KeywordEditor({
       </ul>
 
       {onlyBrand ? (
-        <p className="rounded-2xl border border-dashed p-4 text-[13px] text-muted-foreground">
-          Your {allowance!.planName} plan includes {allowance!.max === 1 ? "one keyword" : `${allowance!.max} keywords`}, and your product name
-          uses it. To listen for more names, handles or misspellings,{" "}
-          <a href="/settings/billing" className="font-medium text-foreground underline underline-offset-2">see the plans</a>.
+        <p className="text-[13px] text-muted-foreground">
+          Your plan includes one keyword.{" "}
+          <a href="/settings/billing" className="font-medium text-foreground underline underline-offset-2">Upgrade to add more</a>
         </p>
       ) : (
       <div className="grid gap-1.5">
@@ -228,7 +211,7 @@ export function KeywordEditor({
             id={addId}
             value={draft}
             maxLength={100}
-            placeholder="Another name, handle or misspelling"
+            placeholder="Add a keyword"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -246,7 +229,7 @@ export function KeywordEditor({
 
       {overLimit && allowance && (
         <p className="text-xs text-negative" role="alert">
-          {enabledCount} keywords are on, but your {allowance.planName} plan allows {allowance.available} for this product. Switch some off to save.
+          Your plan allows {allowance.available}. Switch some off to save.
         </p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/[0.06] pt-4">
@@ -259,8 +242,7 @@ export function KeywordEditor({
             </span>
           )}
           <p className="text-xs text-muted-foreground tabular">
-            {enabledCount} of {onlyBrand ? aliases.filter((x) => isBrandTerm(x.term, productName!)).length : aliases.length} keywords on
-            {allowance && ` · plan allows ${allowance.available}${allowance.available !== allowance.max ? ` here (${allowance.max} per workspace)` : ""}`}
+            {allowance ? `${enabledCount} of ${allowance.available} keywords` : `${enabledCount} keywords on`}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">

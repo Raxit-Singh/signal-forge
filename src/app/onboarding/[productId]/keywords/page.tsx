@@ -61,12 +61,7 @@ export default async function KeywordsStep({ params }: { params: Promise<{ produ
       <StepHeader
         step={2}
         title="Keywords to listen for"
-        description={
-          <>
-            Heardex collects posts that contain one of these words. We started with your product name, which is always on.
-            You can add other names people use for it, like a short name, a handle or a common misspelling.
-          </>
-        }
+        description="We'll collect posts that mention these words. Your product name is always on."
       />
       <Card>
         <CardContent>

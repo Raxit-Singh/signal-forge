@@ -27,7 +27,7 @@ export interface HistoryFormProps {
   submitLabel?: string;
 }
 
-/** "How far back should Heardex search for mentions?" with exact dates and warnings. */
+/** "How far back should we look?" with exact dates and warnings. */
 export function HistoryForm(p: HistoryFormProps) {
   const [state, action] = useFormAction(startHistoricalSearchAction, idle);
   const tz = useTimeZone();
@@ -51,7 +51,7 @@ export function HistoryForm(p: HistoryFormProps) {
       <input type="hidden" name="productId" value={p.productId} />
       <FormMessage state={state} />
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-[14px] font-medium">How far back should Heardex search for mentions?</legend>
+        <legend className="mb-2 text-[14px] font-medium">How far back should we look?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {HISTORY_OPTIONS.map((o) => {
             const tooFar = o.days !== undefined && o.days > p.planHistoryDays;
@@ -82,7 +82,7 @@ export function HistoryForm(p: HistoryFormProps) {
           <Label htmlFor="launchDate">Product launch date</Label>
           <Input id="launchDate" name="launchDate" type="date" min={minDay} max={maxDay} value={launchDate}
             onChange={(e) => setLaunchDate(e.target.value)} className="sm:w-56" aria-invalid={Boolean(serverError?.launchDate) || undefined} />
-          <p className="text-xs text-muted-foreground">We don&apos;t guess it — enter the day the product became public.</p>
+          
         </div>
       )}
       {mode === "custom" && (
@@ -99,17 +99,14 @@ export function HistoryForm(p: HistoryFormProps) {
             <History className="mr-1 inline size-4 align-text-bottom text-muted-foreground" aria-hidden />
             Searches from <span className="font-medium tabular">{formatTime(range.start, tz)}</span> to{" "}
             <span className="font-medium tabular">{formatTime(range.end, tz)}</span> ({range.days} day{range.days === 1 ? "" : "s"}).
-            Ongoing monitoring covers everything after that.
           </p>
         ) : (
           <p className="text-muted-foreground">{range.error}</p>
         )}
-        <p className="mt-1 text-xs text-muted-foreground">
-          Your {p.planName} plan searches back up to {p.planHistoryDays} days. Some platforms can&apos;t search as far back; each one shows what it could reach.
-        </p>
+        <p className="mt-1 text-xs text-muted-foreground">Your plan goes back up to {p.planHistoryDays} days.</p>
       </div>
 
-      {p.broad.length > 0 && (
+      {p.broad.length > 0 && warnings.length === 0 && (
         <ul className="grid gap-1.5" aria-label="Keyword warnings">
           {p.broad.map((b) => (
             <li key={b.term} className="flex gap-2 rounded-2xl border border-warning/40 bg-warning/8 px-4 py-2.5 text-xs">
