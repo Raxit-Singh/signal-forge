@@ -46,21 +46,24 @@ export function ProductForm({ mode, product }: { mode: "create" | "edit"; produc
       <fieldset className="grid gap-4 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] p-4">
         <legend className="flex items-center gap-2 px-1 text-[13px] font-medium">
           <span className="flex -space-x-1.5" aria-hidden>
-            {["github", "app_store", "google_play"].map((s) => <PlatformMark key={s} source={s} size={22} className="bg-background" />)}
+            {(mode === "edit" ? ["github", "app_store", "google_play"] : ["github", "app_store"]).map((s) => <PlatformMark key={s} source={s} size={22} className="bg-background" />)}
           </span>
           Listings &amp; code <span className="font-normal text-muted-foreground">(optional)</span>
         </legend>
-        <Field name="githubRepo" label="GitHub repository" optional defaultValue={v("github_repo")} state={state}
-          placeholder="owner/repo or https://github.com/owner/repo" />
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field name="githubRepo" label="GitHub repository" optional defaultValue={v("github_repo")} state={state}
+            placeholder="owner/repo or https://github.com/owner/repo" />
           <Field name="appStoreUrl" label="App Store URL" optional defaultValue={v("app_store_url")} state={state}
-            placeholder="https://apps.apple.com/…/id123456789" inputMode="url" />
-          <Field name="playStoreUrl" label="Google Play URL" optional defaultValue={v("play_store_url")} state={state}
-            placeholder="https://play.google.com/store/apps/details?id=…" inputMode="url" />
+            placeholder="https://apps.apple.com/…/id123456789" inputMode="url"
+            hint="Add it to collect your iPhone app's reviews." />
         </div>
-        <p className="text-xs text-muted-foreground">
-          Listing links are stored only. Reading reviews needs a developer-account connection, set up later.
-        </p>
+        {/* Google Play reviews need a Play Console connection first, so its link is asked for there
+            (Settings → Connections), not when a product is created. */}
+        {mode === "edit" && (
+          <Field name="playStoreUrl" label="Google Play URL" optional defaultValue={v("play_store_url")} state={state}
+            placeholder="https://play.google.com/store/apps/details?id=…" inputMode="url"
+            hint="Used only once Google Play is connected in Settings → Connections." />
+        )}
       </fieldset>
 
       <div className="flex justify-end">

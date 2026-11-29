@@ -4,7 +4,7 @@ import { getActiveProduct, hasRole, requireWorkspace } from "@/lib/server/sessio
 import { playPackage } from "@/lib/sources/google-play";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { PlatformMark } from "@/components/brand-logo";
-import { Disconnect, GooglePlayConnect } from "./connections-client";
+import { Disconnect, GooglePlayConnect, PlayStoreUrlForm } from "./connections-client";
 
 export const metadata: Metadata = { title: "Connections" };
 
@@ -19,7 +19,8 @@ export default async function ConnectionsSettingsPage() {
   ]);
   const canManage = hasRole(workspace.role, "admin");
   const play = (conns ?? []).find((c) => !c.product_id && c.status === "connected");
-  const pkg = playPackage((productRow as { play_store_url?: string | null } | null)?.play_store_url);
+  const playUrl = (productRow as { play_store_url?: string | null } | null)?.play_store_url ?? null;
+  const pkg = playPackage(playUrl);
 
   return (
     <Card data-testid="connected-sources">
@@ -38,11 +39,16 @@ export default async function ConnectionsSettingsPage() {
           <>
             <p className="text-[13px] text-muted-foreground">
               Reading as {play.external_account}.
-              {product ? (pkg ? ` Collecting reviews of ${pkg} for ${product.name}.` : ` Add ${product.name}'s Google Play URL in product settings to collect its reviews.`) : ""}
+              {product ? (pkg ? ` Collecting reviews of ${pkg} for ${product.name}.` : ` Add ${product.name}'s Google Play link below to collect its reviews.`) : ""}
             </p>
             {canManage && <Disconnect workspaceId={workspace.id} provider="google_play" label="Disconnect Google Play" />}
           </>
         ) : canManage ? <GooglePlayConnect workspaceId={workspace.id} /> : <p className="text-[13px] text-muted-foreground">A workspace admin can connect your Play Console.</p>}
+        {canManage && product && (
+          <div className="border-t pt-4">
+            <PlayStoreUrlForm key={playUrl ?? ""} productId={product.id} productName={product.name} url={playUrl} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

@@ -1,9 +1,9 @@
 "use client";
 
-import { FormMessage, SubmitButton, useFormAction } from "@/components/ui/form";
+import { Field, FormMessage, SubmitButton, useFormAction } from "@/components/ui/form";
 import { Label, Textarea } from "@/components/ui/primitives";
 import { idle } from "@/lib/action-state";
-import { connectGooglePlayAction, disconnectSourceAction } from "@/app/actions/connections";
+import { connectGooglePlayAction, disconnectSourceAction, savePlayStoreUrlAction } from "@/app/actions/connections";
 
 export function GooglePlayConnect({ workspaceId }: { workspaceId: string }) {
   const [state, action] = useFormAction(connectGooglePlayAction, idle);
@@ -33,6 +33,21 @@ export function Disconnect({ workspaceId, provider, productId, label }: { worksp
       <input type="hidden" name="provider" value={provider} />
       <input type="hidden" name="productId" value={productId ?? ""} />
       <div><SubmitButton size="sm" variant="ghost" pendingLabel="Disconnecting…">{label}</SubmitButton></div>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** The product's Google Play listing: asked for here because only the Play connection uses it. */
+export function PlayStoreUrlForm({ productId, productName, url }: { productId: string; productName: string; url: string | null }) {
+  const [state, action] = useFormAction(savePlayStoreUrlAction, idle);
+  return (
+    <form action={action} className="grid gap-2" data-testid="play-store-url">
+      <input type="hidden" name="productId" value={productId} />
+      <Field name="playStoreUrl" label={`${productName} on Google Play`} defaultValue={url ?? ""} state={state}
+        placeholder="https://play.google.com/store/apps/details?id=…" inputMode="url"
+        hint="The app's Play Store page. Its reviews are collected once Google Play is connected." />
+      <div className="flex flex-wrap items-center gap-2"><SubmitButton size="sm" variant="secondary" pendingLabel="Saving…">Save link</SubmitButton></div>
       <FormMessage state={state} />
     </form>
   );
