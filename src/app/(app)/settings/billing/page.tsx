@@ -27,8 +27,11 @@ export default async function BillingSettings({ searchParams }: { searchParams: 
   const { workspace } = await requireWorkspace();
   const { checkout, interval: asked } = await searchParams;
   const supabase = await createClient();
-  const [{ plan: current, status, internalGrant }, usage, { data: rows }, { data: sub }] = await Promise.all([
-    getWorkspacePlan(workspace.id),
+  const account = await getWorkspacePlan(workspace.id);
+  const { plan: current, status, internalGrant } = account;
+  // One plan per account: a paid plan held by another of the owner's workspaces covers this one.
+  const billedElsewhere = account.billingWorkspaceId !== workspace.id && (current.priceCentsMonthly > 0 || !!internalGrant);
+  const [usage, { data: rows }, { data: sub }] = await Promise.all([
     getWorkspaceUsage(workspace.id),
     supabase.from("plans").select("*").eq("is_public", true).order("sort_order"),
     supabase.from("subscriptions").select("provider, provider_customer_id, status, cancel_at_period_end, current_period_start, current_period_end").eq("workspace_id", workspace.id).maybeSingle(),
@@ -77,7 +80,10 @@ export default async function BillingSettings({ searchParams }: { searchParams: 
           </CardTitle>
           <CardDescription>
             {usage ? `Billing period ${day(usage.periodStart)} – ${day(usage.periodEnd)} (renews ${day(usage.periodEnd)}).` : "Usage is unavailable right now."}
-            {" "}Limits are enforced on the server for every workspace.
+            {" "}{usage && usage.sharedWorkspaces > 1
+              ? `Your plan is shared by your ${usage.sharedWorkspaces} workspaces: products, keywords and mentions below are totals across all of them.`
+              : "Products, keywords and mentions are totals across all the workspaces you own."}
+            {billedElsewhere && ` This plan is billed in your workspace “${account.billingWorkspaceName ?? "another workspace"}”; change or cancel it there.`}
             {internalGrant && ` This workspace has ${current.name} limits for internal testing${internalGrant.expires_at ? ` until ${day(internalGrant.expires_at)}` : ""}; nothing is billed.`}
           </CardDescription>
         </CardHeader>
@@ -212,6 +218,10 @@ export default async function BillingSettings({ searchParams }: { searchParams: 
               <div className="relative mt-auto pt-5">
                 {isCurrent ? (
                   <Button variant="secondary" disabled className="w-full">Current plan</Button>
+                ) : billedElsewhere ? (
+                  <Button disabled className="w-full" title={`Change your plan in “${account.billingWorkspaceName ?? "your billing workspace"}”`}>
+                    Change in {account.billingWorkspaceName ?? "billing workspace"}
+                  </Button>
                 ) : !online || !isOwner || internalGrant ? (
                   <Button disabled className="w-full" aria-describedby="checkout-note">
                     {rank(p) > rank(current) ? "Upgrade" : "Change plan"}
@@ -231,7 +241,7 @@ export default async function BillingSettings({ searchParams }: { searchParams: 
           );
         })}
       </div>
-      {online && isOwner && subscribed && (
+      {online && isOwner && subscribed && !billedElsewhere && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
           <span className="text-muted-foreground">
             {sub?.cancel_at_period_end && sub.current_period_end ? `Your subscription ends on ${day(sub.current_period_end as string)}; you keep your plan until then. ` : ""}

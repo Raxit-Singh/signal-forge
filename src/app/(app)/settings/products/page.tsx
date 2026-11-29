@@ -10,8 +10,9 @@ export const metadata: Metadata = { title: "Products" };
 
 export default async function ProductsSettings() {
   const { workspace } = await requireWorkspace();
-  const [products, { plan }] = await Promise.all([getProducts(workspace.id), getWorkspacePlan(workspace.id)]);
-  const limit = checkProductLimit(plan, products.length);
+  const [products, { plan, activeProducts }] = await Promise.all([getProducts(workspace.id), getWorkspacePlan(workspace.id)]);
+  // One plan per account: products in the owner's other workspaces count too.
+  const limit = checkProductLimit(plan, activeProducts ?? products.length);
   const isAdmin = hasRole(workspace.role, "admin");
 
   return (

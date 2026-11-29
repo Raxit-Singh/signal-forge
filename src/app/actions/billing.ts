@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { failure, logServerError, type ActionState } from "@/lib/server/action-result";
-import { AuthorizationError, requireWorkspaceRole } from "@/lib/server/session";
+import { AuthorizationError, getWorkspacePlan, requireWorkspaceRole } from "@/lib/server/session";
 import { customerFor, dodo, dodoEnabled } from "@/lib/server/billing/dodo";
 import { site } from "@/lib/server/agent/http";
 
@@ -29,6 +29,11 @@ export async function startCheckoutAction(_: ActionState, formData: FormData): P
     return failure(e instanceof AuthorizationError ? "Only the workspace owner can change the plan." : "Not allowed.");
   }
   if (!email) return failure("Your account needs an email address to pay.");
+  // One plan per account: a paid plan bought in another of the owner's workspaces already covers this one.
+  const account = await getWorkspacePlan(parsed.data.workspaceId);
+  if (account.billingWorkspaceId !== parsed.data.workspaceId && (account.plan.priceCentsMonthly > 0 || account.internalGrant)) {
+    return failure(`Your ${account.plan.name} plan is billed in “${account.billingWorkspaceName ?? "another workspace"}” and covers all your workspaces. Change it there.`);
+  }
   const admin = createAdminClient();
   const [{ data: plan }, { data: sub }] = await Promise.all([
     admin.from("plans").select("id, dodo_product_id, dodo_yearly_product_id, is_public").eq("id", parsed.data.planId).maybeSingle(),

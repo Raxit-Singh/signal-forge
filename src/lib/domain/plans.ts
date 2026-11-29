@@ -92,6 +92,10 @@ export interface WorkspaceUsage {
   activeKeywords: number;
   keywordRefreshTargetMinutes: number;
   monitoringIntervalMinutes: number;
+  /** One plan per account: where it is billed and how many workspaces share it. */
+  billingWorkspaceId: string | null;
+  billingWorkspaceName: string | null;
+  sharedWorkspaces: number;
 }
 
 export function usageFromRpc(r: Record<string, unknown>): WorkspaceUsage {
@@ -104,6 +108,8 @@ export function usageFromRpc(r: Record<string, unknown>): WorkspaceUsage {
     exhaustedAt: (r.exhausted_at as string | null) ?? null, meteringStartedAt: (r.metering_started_at as string | null) ?? null,
     maxKeywords: n("max_keywords"), activeKeywords: n("active_keywords"),
     keywordRefreshTargetMinutes: n("keyword_refresh_target_minutes"), monitoringIntervalMinutes: n("monitoring_interval_minutes"),
+    billingWorkspaceId: (r.billing_workspace_id as string | null) ?? null, billingWorkspaceName: (r.billing_workspace_name as string | null) ?? null,
+    sharedWorkspaces: Math.max(1, n("shared_workspaces")),
   };
 }
 
@@ -160,7 +166,7 @@ export function checkProductLimit(plan: Pick<Plan, "maxProducts" | "name">, acti
   const noun = plan.maxProducts === 1 ? "product" : "products";
   return {
     allowed: false,
-    message: `The ${plan.name} plan includes ${plan.maxProducts} ${noun}. Archive a product or change plan to add another.`,
+    message: `The ${plan.name} plan includes ${plan.maxProducts} ${noun} in total across all your workspaces. Archive a product or change plan to add another.`,
   };
 }
 

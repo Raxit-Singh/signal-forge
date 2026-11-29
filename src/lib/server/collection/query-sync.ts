@@ -18,9 +18,11 @@ export { resolveEnablement, websiteDomain, type SourceEnablement } from "@/lib/s
  * Works with the service client or a member's RLS client.
  */
 export async function keywordAllowanceFor(sb: SupabaseClient, productId: string, workspaceId: string, maxKeywords: number): Promise<number> {
-  const [{ data: products }, { data: aliases }] = await Promise.all([
+  const [{ data: products }, { data: aliases }, { data: elsewhere }] = await Promise.all([
     sb.from("products").select("id, created_at, competitor_of").eq("workspace_id", workspaceId).is("archived_at", null),
     sb.from("product_aliases").select("product_id").eq("workspace_id", workspaceId).eq("enabled", true).limit(10_000),
+    // One plan per account: keywords in the owner's other workspaces use the same allowance.
+    sb.rpc("svc_account_keywords_elsewhere", { p_workspace_id: workspaceId }),
   ]);
   // A competitor's tracking product has its own small cap (enforced in the database too).
   if ((products ?? []).some((p) => p.id === productId && p.competitor_of)) return COMPETITOR_MAX_KEYWORDS;
@@ -32,7 +34,7 @@ export async function keywordAllowanceFor(sb: SupabaseClient, productId: string,
   return productKeywordAllowance(
     productId,
     own.map((p) => ({ id: p.id as string, createdAt: p.created_at as string, activeKeywords: counts.get(p.id as string) ?? 0 })),
-    Math.max(own.length > 0 ? 1 : 0, maxKeywords - competitorKeywords),
+    Math.max(own.length > 0 ? 1 : 0, maxKeywords - competitorKeywords - Number(elsewhere ?? 0)),
   );
 }
 

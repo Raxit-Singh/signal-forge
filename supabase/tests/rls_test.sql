@@ -74,7 +74,7 @@ insert into ids select 'p_a', id from p;
 
 select t.throws(
   format($$insert into public.products (workspace_id, name, created_by) values (%L, 'Second', auth.uid())$$, (select v from ids where k = 'ws_a')),
-  'free plan blocks a second product', 'product limit');
+  'free plan blocks a second product', 'in total across all your workspaces');
 
 select t.throws(
   format($$select public.replace_product_aliases(%L, '[{"term":"Linear","kind":"exact_name","is_ambiguous":true}]')$$, (select v from ids where k = 'p_a')),
@@ -178,7 +178,7 @@ insert into public.products (workspace_id, name, created_by) select v, 'Three', 
 select t.ok((select count(*) from public.products) = 3, 'pro plan allows three products');
 select t.throws(
   format($$insert into public.products (workspace_id, name, created_by) values (%L, 'Four', auth.uid())$$, (select v from ids where k = 'ws_a')),
-  'pro plan blocks a fourth product', 'product limit');
+  'pro plan blocks a fourth product', 'in total across all your workspaces');
 reset role;
 
 update public.subscriptions set status = 'canceled' where workspace_id = (select v from ids where k = 'ws_a');
@@ -186,7 +186,7 @@ set role authenticated;
 update public.products set archived_at = now() where name = 'Three';
 select t.ok((select count(*) from public.products where archived_at is null) = 2, 'archiving works after downgrade');
 select t.throws($$update public.products set archived_at = null where name = 'Three'$$,
-  'canceled subscription falls back to free limits on unarchive', 'product limit');
+  'canceled subscription falls back to free limits on unarchive', 'in total across all your workspaces');
 reset role;
 update public.subscriptions set status = 'active' where workspace_id = (select v from ids where k = 'ws_a');
 
@@ -1608,6 +1608,83 @@ select t.ok((select scan_paused_at is null from public.products where id = (sele
   'resuming makes every enabled search due now');
 select t.throws($$set role anon; select public.set_product_scanning(gen_random_uuid(), true)$$, 'anonymous users cannot stop scanning', 'permission denied');
 reset role;
+
+-- ===================================================================== one plan per account
+-- Everything a plan allows is shared by all the workspaces one person owns.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'dana@example.test'),
+                                          ('00000000-0000-0000-0000-0000000000a2', 'eli@example.test');
+select t.as_user('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+insert into ids select 'acc_w1', public.create_workspace('Dana One');
+insert into ids select 'acc_w2', public.create_workspace('Dana Two');
+with x as (insert into public.products (workspace_id, name, created_by)
+  values ((select v from ids where k = 'acc_w1'), 'Dana App', auth.uid()) returning id)
+insert into ids select 'acc_p1', id from x;
+select t.throws(format($$insert into public.products (workspace_id, name, created_by) values (%L, 'Dana Other', auth.uid())$$, (select v from ids where k = 'acc_w2')),
+  'free plan: one product across all the workspaces a person owns', 'in total across all your workspaces');
+reset role;
+select t.ok((select count(*) from private.account_workspaces((select v from ids where k = 'acc_w2'))) = 2,
+  'both of the owner''s workspaces share one account');
+
+-- A paid plan bought in either workspace covers all of them, with its period.
+update public.subscriptions set plan_id = 'pro', status = 'active',
+       current_period_start = now() - interval '3 days', current_period_end = now() + interval '27 days'
+ where workspace_id = (select v from ids where k = 'acc_w2');
+select t.ok(private.effective_plan_id((select v from ids where k = 'acc_w1')) = 'pro'
+  and (select period_start from private.billing_period((select v from ids where k = 'acc_w1')))
+    = (select period_start from private.billing_period((select v from ids where k = 'acc_w2'))),
+  'a subscription in one workspace applies to the owner''s other workspaces and their billing period');
+select t.as_user('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+with x as (insert into public.products (workspace_id, name, created_by)
+  values ((select v from ids where k = 'acc_w2'), 'Dana Two App', auth.uid()) returning id)
+insert into ids select 'acc_p2', id from x;
+insert into public.products (workspace_id, name, created_by) values ((select v from ids where k = 'acc_w2'), 'Dana Third', auth.uid());
+select t.throws(format($$insert into public.products (workspace_id, name, created_by) values (%L, 'Dana Fourth', auth.uid())$$, (select v from ids where k = 'acc_w1')),
+  'pro plan: three products in total across the account', 'in total across all your workspaces');
+
+-- Keywords: Pro allows 3 in total.
+insert into public.product_aliases (workspace_id, product_id, term) values
+  ((select v from ids where k = 'acc_w1'), (select v from ids where k = 'acc_p1'), 'dana app'),
+  ((select v from ids where k = 'acc_w1'), (select v from ids where k = 'acc_p1'), 'danaapp');
+insert into public.product_aliases (workspace_id, product_id, term) values
+  ((select v from ids where k = 'acc_w2'), (select v from ids where k = 'acc_p2'), 'dana two');
+select t.throws(format($$insert into public.product_aliases (workspace_id, product_id, term) values (%L, %L, 'dana extra')$$,
+    (select v from ids where k = 'acc_w2'), (select v from ids where k = 'acc_p2')),
+  'keywords are counted across all the owner''s workspaces', 'across all your workspaces');
+select t.ok((public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'plan_id') = 'pro'
+  and (public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'billing_workspace_id')::uuid = (select v from ids where k = 'acc_w2')
+  and (public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'active_products')::int = 3
+  and (public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'active_keywords')::int = 3,
+  'the app sees the shared plan, where it is billed, and account-wide product and keyword counts');
+reset role;
+
+-- Mentions: one allowance. What one workspace used is not available to the other.
+select private.lock_usage_period((select v from ids where k = 'acc_w1'));
+update public.mention_usage_periods set mentions_consumed = 9000
+ where workspace_id = (select v from ids where k = 'acc_w1');
+select t.ok((private.lock_usage_period((select v from ids where k = 'acc_w2'))).mention_allowance = 1000,
+  'a workspace may only use what the account has left this period');
+select t.ok((private.workspace_usage((select v from ids where k = 'acc_w2')) ->> 'mentions_consumed')::int = 9000
+  and (private.workspace_usage((select v from ids where k = 'acc_w2')) ->> 'mention_allowance')::int = 10000
+  and (private.workspace_usage((select v from ids where k = 'acc_w2')) ->> 'mentions_remaining')::int = 1000,
+  'usage shows the account''s whole allowance and what all its workspaces used');
+update public.mention_usage_periods set mentions_consumed = 10000
+ where workspace_id = (select v from ids where k = 'acc_w1');
+select t.ok(private.allowance_exhausted_until((select v from ids where k = 'acc_w2')) is not null,
+  'when the account''s allowance is used up, every workspace pauses');
+
+-- Invited people use the workspace owner's plan, and the owner's allowance.
+insert into public.workspace_members (workspace_id, user_id, role)
+values ((select v from ids where k = 'acc_w1'), '00000000-0000-0000-0000-0000000000a2', 'admin');
+select t.as_user('00000000-0000-0000-0000-0000000000a2');
+set role authenticated;
+insert into ids select 'acc_e1', public.create_workspace('Eli Own');
+reset role;
+select t.ok(private.effective_plan_id((select v from ids where k = 'acc_e1')) = 'free'
+  and private.effective_plan_id((select v from ids where k = 'acc_w1')) = 'pro'
+  and (select count(*) from private.account_workspaces((select v from ids where k = 'acc_e1'))) = 1,
+  'a member''s own workspace keeps its own plan; the invited workspace stays on its owner''s');
 
 -- ===================================================================== summary
 do $$
