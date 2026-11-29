@@ -27,6 +27,7 @@
   "dependencies": {
     "@google/genai": "^2.30.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@number-flow/react": "^0.6.2",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.1",

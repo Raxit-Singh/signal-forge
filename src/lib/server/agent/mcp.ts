@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { SCOPES } from "@/lib/agent/oauth";
 import { AgentError, agentGetTask, agentReportImplementation, agentSubmitReport } from "./tasks";
@@ -55,7 +55,7 @@ export function buildMcpServer(admin: SupabaseClient, who: McpPrincipal): McpSer
   const tool = <S extends z.ZodRawShape>(name: string, description: string, input: S, scope: string, run: (args: z.infer<z.ZodObject<S>>) => Promise<unknown>, readOnly = true) => {
     const title = TITLES[name] ?? name;
     // Write tools only add reports and status to tasks the user started; they never delete or overwrite data.
-    server.registerTool(name, { title, description, inputSchema: input, annotations: { title, readOnlyHint: readOnly, destructiveHint: false, idempotentHint: readOnly, openWorldHint: false } }, (async (args: z.infer<z.ZodObject<S>>) => {
+    server.registerTool(name, { title, description, inputSchema: z.object(input), annotations: { title, readOnlyHint: readOnly, destructiveHint: false, idempotentHint: readOnly, openWorldHint: false } }, (async (args: z.infer<z.ZodObject<S>>) => {
       if (!has(scope)) return fail(`This connection wasn't granted the ${scope} scope.`);
       try {
         const out = await run(args);

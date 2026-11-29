@@ -1,4 +1,4 @@
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { wwwAuthenticate } from "@/lib/agent/oauth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateAccessToken } from "@/lib/server/agent/oauth-store";
@@ -6,7 +6,8 @@ import { buildMcpServer } from "@/lib/server/agent/mcp";
 import { site } from "@/lib/server/agent/http";
 
 // Heardex remote MCP server (Streamable HTTP, stateless: a fresh server per
-// request, scoped to the workspace of the bearer token). Unauthenticated requests
+// request, scoped to the workspace of the bearer token). Serves the 2026-07-28
+// protocol and, per request, the 2025-era versions older clients still send. Unauthenticated requests
 // get 401 with a resource_metadata pointer, which starts Claude's OAuth flow.
 
 export const runtime = "nodejs";
@@ -23,14 +24,12 @@ async function handle(req: Request) {
       headers: { "content-type": "application/json", "www-authenticate": wwwAuthenticate(site(), token ? "invalid_token" : undefined) },
     });
   }
-  const server = buildMcpServer(admin, who);
-  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  await server.connect(transport);
+  const handler = createMcpHandler(() => buildMcpServer(admin, who));
   try {
-    return await transport.handleRequest(req, { authInfo: { token: token!, clientId: who.clientId, scopes: who.scopes, expiresAt: who.expiresAt } });
+    return await handler.fetch(req, { authInfo: { token: token!, clientId: who.clientId, scopes: who.scopes, expiresAt: who.expiresAt } });
   } finally {
     // Stateless: nothing to keep between requests.
-    void server.close();
+    void handler.close();
   }
 }
 

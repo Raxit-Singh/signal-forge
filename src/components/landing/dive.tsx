@@ -38,6 +38,18 @@ const smooth = (from: number, to: number, v: number) => {
 const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** three.js needs a working WebGL2 context; some browsers, GPUs and remote sessions have none or a partial one. */
+function hasWebGL2(): boolean {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const ok = !!gl && typeof gl.texImage3D === "function" && !gl.isContextLost();
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 type Stage = { pose: (d: number, size: number) => void; out: (o: number) => void; dispose: () => void };
 const stages = new WeakMap<HTMLElement, Stage>();
 
@@ -206,11 +218,31 @@ export function Dive() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = root.current!;
-    const stage = build(el, canvas.current!);
-    stages.set(el, stage);
+    // Without WebGL the flight is skipped: the canvas stays hidden and the page carries on.
+    if (!hasWebGL2()) return;
+    let stage: Stage;
+    try {
+      stage = build(el, canvas.current!);
+    } catch {
+      return;
+    }
+    // A context that fails while drawing (lost, or missing a feature) switches the flight off for good.
+    const guard = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => {
+      try {
+        f(...a);
+      } catch {
+        stages.delete(el);
+        el.style.display = "none";
+      }
+    };
+    stages.set(el, { pose: guard(stage.pose), out: guard(stage.out), dispose: stage.dispose });
     return () => {
       stages.delete(el);
-      stage.dispose();
+      try {
+        stage.dispose();
+      } catch {
+        // already gone
+      }
     };
   }, []);
 
