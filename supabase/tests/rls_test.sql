@@ -1061,7 +1061,7 @@ select t.ok(private.effective_plan_id((select v from ids where k = 'ws_d')) = 'p
   and (private.workspace_usage((select v from ids where k = 'ws_d')) ->> 'entitlement') = 'internal_testing'
   and (private.workspace_usage((select v from ids where k = 'ws_d')) ->> 'mention_allowance')::int = 10000,
   'internal grant gives Pro limits; the subscription row stays Free (nothing billed)');
-select t.ok((private.schedule_context((select v from ids where k = 'p_d'), 'reddit') ->> 'max_keywords')::int = 3,
+select t.ok((private.schedule_context((select v from ids where k = 'p_d'), 'reddit') ->> 'max_keywords')::int = 6,
   'internal grant applies to monitoring entitlements');
 select t.as_user('00000000-0000-0000-0000-00000000000d');
 set role authenticated;
@@ -1643,19 +1643,22 @@ insert into public.products (workspace_id, name, created_by) values ((select v f
 select t.throws(format($$insert into public.products (workspace_id, name, created_by) values (%L, 'Dana Fourth', auth.uid())$$, (select v from ids where k = 'acc_w1')),
   'pro plan: three products in total across the account', 'in total across all your workspaces');
 
--- Keywords: Pro allows 3 in total.
+-- Keywords: Pro allows 6 in total.
 insert into public.product_aliases (workspace_id, product_id, term) values
   ((select v from ids where k = 'acc_w1'), (select v from ids where k = 'acc_p1'), 'dana app'),
-  ((select v from ids where k = 'acc_w1'), (select v from ids where k = 'acc_p1'), 'danaapp');
+  ((select v from ids where k = 'acc_w1'), (select v from ids where k = 'acc_p1'), 'danaapp'),
+  ((select v from ids where k = 'acc_w1'), (select v from ids where k = 'acc_p1'), 'dana-app');
 insert into public.product_aliases (workspace_id, product_id, term) values
-  ((select v from ids where k = 'acc_w2'), (select v from ids where k = 'acc_p2'), 'dana two');
+  ((select v from ids where k = 'acc_w2'), (select v from ids where k = 'acc_p2'), 'dana two'),
+  ((select v from ids where k = 'acc_w2'), (select v from ids where k = 'acc_p2'), 'danatwo'),
+  ((select v from ids where k = 'acc_w2'), (select v from ids where k = 'acc_p2'), 'dana-two');
 select t.throws(format($$insert into public.product_aliases (workspace_id, product_id, term) values (%L, %L, 'dana extra')$$,
     (select v from ids where k = 'acc_w2'), (select v from ids where k = 'acc_p2')),
   'keywords are counted across all the owner''s workspaces', 'across all your workspaces');
 select t.ok((public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'plan_id') = 'pro'
   and (public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'billing_workspace_id')::uuid = (select v from ids where k = 'acc_w2')
   and (public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'active_products')::int = 3
-  and (public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'active_keywords')::int = 3,
+  and (public.workspace_plan((select v from ids where k = 'acc_w1')) ->> 'active_keywords')::int = 6,
   'the app sees the shared plan, where it is billed, and account-wide product and keyword counts');
 reset role;
 
@@ -1673,6 +1676,18 @@ update public.mention_usage_periods set mentions_consumed = 10000
  where workspace_id = (select v from ids where k = 'acc_w1');
 select t.ok(private.allowance_exhausted_until((select v from ids where k = 'acc_w2')) is not null,
   'when the account''s allowance is used up, every workspace pauses');
+
+-- AI tokens: one budget for the account.
+insert into public.ai_usage_records (workspace_id, provider, model, purpose, billed_to, success, status, period_start, input_tokens, output_tokens)
+values ((select v from ids where k = 'acc_w1'), 'gemini', 'm', 'classify', 'signalforge', true, 'settled',
+        (select period_start from private.billing_period((select v from ids where k = 'acc_w1'))), 1000, 500);
+select t.ok(private.ai_tokens_used((select v from ids where k = 'acc_w2'),
+    (select period_start from private.billing_period((select v from ids where k = 'acc_w2'))), 'signalforge') = 1500,
+  'AI tokens used in one workspace count against the account''s budget');
+select t.ok((select monthly_mention_limit from public.plans where id = 'free') = 500
+  and (select max_keywords from public.plans where id = 'starter') = 3 and (select max_competitors_per_product from public.plans where id = 'starter') = 1
+  and (select max_keywords from public.plans where id = 'pro') = 6 and (select max_keywords from public.plans where id = 'scale') = 20,
+  'plan limits: Free 500 mentions, Starter 3 keywords and 1 competitor, Pro 6 keywords, Scale 20 keywords');
 
 -- Invited people use the workspace owner's plan, and the owner's allowance.
 insert into public.workspace_members (workspace_id, user_id, role)
