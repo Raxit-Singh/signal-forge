@@ -65,6 +65,12 @@ export function Outro({ start }: { start: { href: string; label: string } }) {
             ))}
           </ul>
           <p>Payments by Dodo Payments, our merchant of record · Prices in US dollars</p>
+          <p className="w-full">
+            YouTube results use YouTube API Services. Using them means you agree to the{" "}
+            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer" className="underline">YouTube Terms of Service</a>; see our{" "}
+            <Link href="/legal/privacy#youtube" className="underline">privacy policy</Link> and the{" "}
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="underline">Google Privacy Policy</a>.
+          </p>
         </div>
       </div>
     </footer>

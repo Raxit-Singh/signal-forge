@@ -60,7 +60,7 @@ export default function PrivacyPage() {
         <li><strong>Google (Gemini API)</strong>: sorts and summarises mentions; receives the text of mentions and your product&rsquo;s name and description.</li>
         <li><strong>Sentry</strong>: tells us when the site or app breaks or is slow, so we can fix it. Receives the error, the server&rsquo;s own warnings, how long pages took, the page address (without its query string), and your browser and device type. If you chose Accept all in the cookie banner, also a replay of the moments before an error, with every text, typed value and image hidden. Never your cookies, what you typed, or your account details.</li>
         <li><strong>Resend</strong>: sends account and report emails; receives your email address and the email&rsquo;s content.</li>
-        <li><strong>Search providers and source APIs</strong> (such as API Direct, Serper, TikHub, the GitHub, Stack Exchange, YouTube and Hacker News APIs): receive your keywords, not your account details, to search public sites.</li>
+        <li><strong>Search providers and source APIs</strong> (such as API Direct, Serper, TikHub, the GitHub, Stack Exchange, YouTube and Hacker News APIs): receive your keywords, not your account details, to search public sites. See <a href="#youtube">section 13</a> for YouTube.</li>
         <li><strong>Your own AI provider</strong> (Anthropic, OpenAI or Google), only if you add your own key: mentions are sorted under your account with that provider, and its terms apply.</li>
         <li><strong>AI apps you connect</strong> (such as Claude, ChatGPT, Gemini, Cursor or VS Code), only if you connect them: the app reads the workspace you approve through the {product} connector, under your own account with that app and its provider&rsquo;s terms (Anthropic, OpenAI, Google, Cursor, Microsoft or GitHub). It can&rsquo;t change your settings or data; it can only send back reports and progress for developer-agent tasks you start.</li>
       </ul>
@@ -128,6 +128,23 @@ export default function PrivacyPage() {
         We will update this page when our practices change and show the date at the top. If a change matters, we will email
         account owners or show a notice in the app before it applies.
       </p>
+
+      <h2 id="youtube">13. YouTube API Services</h2>
+      <p>
+        {product} uses YouTube API Services to find public YouTube videos and comments that mention the products our
+        customers track. By using {product}&rsquo;s YouTube results you also agree to the{" "}
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>, and
+        Google&rsquo;s use of data is covered by the{" "}
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a>.
+      </p>
+      <ul>
+        <li><strong>What we use:</strong> public search results, a video&rsquo;s title, description, channel name, publish date and view, like and comment counts, and public top-level comments with their author&rsquo;s public channel name. We use an API key; we never ask for access to your YouTube or Google account and never post, upload or change anything on YouTube.</li>
+        <li><strong>How we use it:</strong> to show a customer the videos and comments that mention their product, sorted by AI into bugs, feature requests, complaints and praise, always with a link back to the original on YouTube.</li>
+        <li><strong>Who sees it:</strong> only the members of the workspace that tracks that product. It is sent to Google&rsquo;s Gemini API to be sorted (see section 4) and is not sold or shared with anyone else.</li>
+        <li><strong>How long we keep it:</strong> YouTube data is deleted automatically 30 days after we collect it, in a daily clean-up.</li>
+        <li><strong>Deleting it sooner:</strong> a workspace owner can delete their workspace and its data at any time. Anyone can ask us to remove a video or comment by emailing {mail} with its link; we remove it from {product} within 7 days.</li>
+        <li><strong>Google account access:</strong> {product} does not access your YouTube account. If you have ever given any app access to your Google account, you can review or remove it on Google&rsquo;s <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">security settings page</a>.</li>
+      </ul>
 
       <h2>Contact</h2>
       <p>{operator}, {country}. Email {mail}.</p>

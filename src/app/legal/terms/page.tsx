@@ -180,6 +180,16 @@ export default function TermsPage() {
         effect; if you don&rsquo;t agree, you can cancel before then.
       </p>
 
+      <h2 id="youtube">19. YouTube content</h2>
+      <p>
+        {product} uses YouTube API Services to show YouTube videos and comments that mention your products. By using
+        {" "}{product} you also agree to be bound by the{" "}
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>. How YouTube
+        data is used and deleted is explained in the <Link href="/legal/privacy#youtube">privacy policy</Link>, and Google&rsquo;s
+        own handling of data in the{" "}
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a>.
+      </p>
+
       <h2>Contact</h2>
       <p>Questions about these terms: {mail}.</p>
     </article>
