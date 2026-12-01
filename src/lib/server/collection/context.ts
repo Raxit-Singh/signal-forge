@@ -27,6 +27,8 @@ export interface PaidCall {
   ledgerId: string;
   pricingKey: string;
   purpose: string;
+  /** Products the reservation accepted (and charged). Members it dropped get none of this call's results. */
+  products: string[];
 }
 
 /** Longest the worker will sleep in-process for a token before deferring the job instead. */
@@ -35,7 +37,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const REFUSALS: Record<string, string> = {
+export const REFUSALS: Record<string, string> = {
   no_global_budget: "Paid collection is paused: no global spending limit is configured.",
   global_budget_exhausted: "Paid collection is paused: the global monthly spending limit is reached.",
   provider_budget_exhausted: "Paid collection is paused: the provider's monthly spending limit is reached.",
@@ -44,7 +46,7 @@ const REFUSALS: Record<string, string> = {
   unpriced: "This paid endpoint has no price in the pricing registry.",
 };
 
-function secondsToNextMonth(now = new Date()) {
+export function secondsToNextMonth(now = new Date()) {
   return Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - now.getTime()) / 1000);
 }
 
@@ -117,7 +119,7 @@ export function createSourceContext(
         p_fingerprint: billing.fingerprint,
       });
       if (error) throw new SourceError("transient", "Budget service unavailable");
-      const r = data as { ok: boolean; reason?: string; ledger_id?: string };
+      const r = data as { ok: boolean; reason?: string; ledger_id?: string; members?: Array<{ product_id?: string }> };
       if (!r.ok || !r.ledger_id) {
         const reason = r.reason ?? "refused";
         throw new SourceError("budget", REFUSALS[reason] ?? `Paid request refused (${reason})`, {
@@ -125,7 +127,8 @@ export function createSourceContext(
         });
       }
       const ledgerId = r.ledger_id;
-      paidCalls.push({ ledgerId, pricingKey: req.billing.pricingKey, purpose: req.billing.purpose });
+      const products = (r.members ?? []).map((m) => m.product_id).filter((x): x is string => typeof x === "string");
+      paidCalls.push({ ledgerId, pricingKey: req.billing.pricingKey, purpose: req.billing.purpose, products });
       const started = Date.now();
       let settled = false;
       const settle = async (o: { billedUnits: number; errorCode?: string | null; results?: number | null }, status: number | null) => {

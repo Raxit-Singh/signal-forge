@@ -119,7 +119,8 @@ export function searchTerms(c: { title: string; area: string | null; topTerms: s
 
 /** GitHub search query: issues (not PRs) in one repository containing any of the words. */
 export function issueSearchQuery(repo: string, words: string[]): string {
-  return `repo:${repo} is:issue ${words.map((w) => (/[\s"]/.test(w) ? `"${w.replace(/"/g, "")}"` : w)).join(" OR ")}`;
+  // is:public: only public repositories are searched, whatever the platform token could read.
+  return `repo:${repo} is:issue is:public ${words.map((w) => (/[\s"]/.test(w) ? `"${w.replace(/"/g, "")}"` : w)).join(" OR ")}`;
 }
 
 export interface GithubIssue { number: number; title: string; url: string; state: "open" | "closed"; updatedAt: string; comments: number }

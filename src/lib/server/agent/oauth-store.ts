@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  ACCESS_TTL_SECONDS, CODE_TTL_SECONDS, REFRESH_TTL_SECONDS, hashToken, randomToken, redirectMatches, verifyPkce,
+  ACCESS_TTL_SECONDS, CODE_TTL_SECONDS, REFRESH_TTL_SECONDS, SCOPES, hashToken, randomToken, redirectMatches, verifyPkce,
 } from "@/lib/agent/oauth";
 
 // Persistence for the MCP OAuth authorization server. Only hashes of codes and
@@ -129,6 +129,9 @@ export async function validateAccessToken(admin: SupabaseClient, token: string):
   if (!grant || grant.revoked_at) return null;
   const { data: member } = await admin.from("workspace_members").select("role").eq("workspace_id", grant.workspace_id).eq("user_id", grant.user_id).maybeSingle();
   if (!member) return null;
+  // Connecting an app needs the member role. If the user has since been made a viewer, the grant keeps
+  // read access only, so agent tools stop working at once (no wait for the token to expire).
+  const scopes = (grant.scopes as string[]).filter((s) => member.role !== "viewer" || s !== SCOPES.agent);
   // Record use at most once a minute.
   if (!grant.last_used_at || Date.now() - Date.parse(grant.last_used_at as string) > 60_000) {
     await admin.from("oauth_grants").update({ last_used_at: new Date().toISOString() }).eq("id", grant.id);
@@ -136,7 +139,7 @@ export async function validateAccessToken(admin: SupabaseClient, token: string):
   }
   return {
     grantId: grant.id as string, clientId: grant.client_id as string, userId: grant.user_id as string,
-    workspaceId: grant.workspace_id as string, scopes: grant.scopes as string[], expiresAt: Math.floor(Date.parse(row.expires_at as string) / 1000),
+    workspaceId: grant.workspace_id as string, scopes, expiresAt: Math.floor(Date.parse(row.expires_at as string) / 1000),
   };
 }
 

@@ -105,7 +105,7 @@ export async function selectRepositoryAction(_: ActionState, formData: FormData)
   if (!app) return failure("The GitHub App isn't configured on this server.");
   const admin = createAdminClient();
   const [{ data: inst }, { data: product }] = await Promise.all([
-    admin.from("github_installations").select("installation_id").eq("workspace_id", p.data.workspaceId).eq("installation_id", p.data.installationId).is("revoked_at", null).maybeSingle(),
+    admin.from("github_installations").select("installation_id, user_repo_ids").eq("workspace_id", p.data.workspaceId).eq("installation_id", p.data.installationId).is("revoked_at", null).maybeSingle(),
     admin.from("products").select("id").eq("id", p.data.productId).eq("workspace_id", p.data.workspaceId).maybeSingle(),
   ]);
   if (!inst || !product) return failure("Installation or product not found in this workspace.");
@@ -113,7 +113,9 @@ export async function selectRepositoryAction(_: ActionState, formData: FormData)
   const token = await installationToken(app, p.data.installationId);
   const repos = token ? await listInstallationRepos(token) : null;
   const repo = repos?.find((x) => x.id === p.data.repoId);
-  if (!repo) return failure("Heardex's GitHub App can't access that repository.");
+  if (!repo || !((inst.user_repo_ids as number[] | null) ?? []).map(Number).includes(repo.id)) {
+    return failure("Heardex's GitHub App can't access that repository, or you can't on GitHub.");
+  }
   const { error } = await admin.from("agent_repositories").upsert({
     workspace_id: p.data.workspaceId, product_id: p.data.productId, installation_id: p.data.installationId, repo_id: repo.id,
     full_name: repo.fullName, default_branch: repo.defaultBranch, private: repo.private, created_by: r.userId,

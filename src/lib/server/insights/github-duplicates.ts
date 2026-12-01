@@ -48,6 +48,17 @@ export async function checkGithubDuplicates(
   if (!words.length) return { status: "failed", message: "This issue has no distinctive words to search for." };
   const query = issueSearchQuery(repo, words);
 
+  // GitHub's search API allows 30 searches a minute per token, shared with collection: one workspace gets
+  // 20 checks an hour (burst of 5), and duplicate checks as a whole stay under 10 a minute.
+  for (const b of [
+    { key: `github-dup:ws:${opts.workspaceId}`, capacity: 5, perHour: 20 },
+    { key: "github-dup:all", capacity: 10, perHour: 600 },
+  ]) {
+    const { data: wait, error } = await admin.rpc("svc_take_tokens", { p_key: b.key, p_cost: 1, p_capacity: b.capacity, p_refill_per_sec: b.perHour / 3600 });
+    if (error) return { status: "failed", message: "Couldn't check GitHub. Try again in a moment." };
+    if (Number(wait) > 0) return { status: "failed", message: `Too many GitHub checks just now. Try again in ${Math.max(1, Math.ceil(Number(wait) / 60))} min.` };
+  }
+
   const token = serverEnv().GITHUB_TOKEN;
   const headers: Record<string, string> = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Heardex" };
   if (token && !repo.startsWith("e2e-fixture/")) headers.Authorization = `Bearer ${token}`;

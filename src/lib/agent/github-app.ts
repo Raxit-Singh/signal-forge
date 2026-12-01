@@ -84,6 +84,19 @@ export async function verifyUserInstallation(userToken: string, installationId: 
   return null;
 }
 
+/** Ids of the installation's repositories that this GitHub user can access themselves (user-to-server token). */
+export async function userInstallationRepoIds(userToken: string, installationId: number, f: FetchLike = fetch): Promise<number[] | null> {
+  const out: number[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const r = await gh<{ repositories: Array<{ id: number }> }>(
+      f, `/user/installations/${installationId}/repositories?per_page=100&page=${page}`, { headers: { authorization: `Bearer ${userToken}` } });
+    if (!r.ok) return null;
+    out.push(...r.data.repositories.map((x) => x.id));
+    if (r.data.repositories.length < 100) break;
+  }
+  return out;
+}
+
 export async function installationToken(c: AppCredentials, installationId: number, f: FetchLike = fetch): Promise<string | null> {
   const r = await gh<{ token: string }>(f, `/app/installations/${installationId}/access_tokens`, {
     method: "POST", headers: { authorization: `Bearer ${appJwt(c.appId, c.privateKeyPem)}` },

@@ -85,8 +85,10 @@ export function highlights(d: Omit<ReportData, "highlights">, sourceName: (id: s
 export function reportCsv(d: ReportData, sourceName: (id: string) => string): string {
   const q = (v: unknown) => {
     const s = String(v ?? "");
-    const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; // no formula injection when opened in a spreadsheet
-    return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    // No formula injection when opened in a spreadsheet: neutralise a formula at the start and after any line break,
+    // and quote any value with a CR or LF so a spreadsheet can't split it into a new row.
+    const safe = (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/([\r\n])(?=[=+\-@\t])/g, "$1'");
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   const rows: unknown[][] = [];
   const section = (title: string, head: string[], body: unknown[][]) => {

@@ -69,6 +69,7 @@ export async function signUpAction(_: ActionState, formData: FormData): Promise<
   }
   const next = safeRedirectPath(String(formData.get("next") ?? ""), "/onboarding");
   const supabase = await createClient();
+  const requestedAt = Date.now();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -89,8 +90,12 @@ export async function signUpAction(_: ActionState, formData: FormData): Promise<
     return failure("We couldn't create your account. Try again in a moment.");
   }
   // Supabase returns the same response for an address that already has an
-  // account (no enumeration, no duplicate account). Only a new account (one with an identity) is remembered.
-  if (data.user && data.user.identities?.length) {
+  // account (no enumeration, no duplicate account). Only an account this request created is remembered: a repeat
+  // sign-up for someone else's unconfirmed address returns their real account (with an identity), and binding
+  // this browser to it would sign the wrong person in once the owner confirms. A new account's created_at is
+  // after the request started (a few seconds allowed for clock difference).
+  const createdHere = data.user?.created_at ? Date.parse(data.user.created_at) >= requestedAt - 5_000 : false;
+  if (data.user && data.user.identities?.length && createdHere) {
     (await cookies()).set(PENDING_SIGNUP_COOKIE, signPendingSignup(pendingSignupSecret(), data.user.id), {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: PENDING_SIGNUP_TTL_SECONDS,
     });

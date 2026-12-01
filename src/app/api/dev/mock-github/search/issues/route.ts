@@ -6,7 +6,7 @@ import { devRoutineAllowed } from "@/lib/server/agent/tasks";
 export async function GET(req: Request) {
   if (!devRoutineAllowed()) return new Response("Not found", { status: 404 });
   const q = new URL(req.url).searchParams.get("q") ?? "";
-  if (!/^repo:e2e-fixture\/[A-Za-z0-9._-]+ is:issue /.test(q)) return Response.json({ message: "Validation Failed" }, { status: 422 });
+  if (!/^repo:e2e-fixture\/[A-Za-z0-9._-]+ is:issue is:public /.test(q)) return Response.json({ message: "Validation Failed" }, { status: 422 });
   if (q.startsWith("repo:e2e-fixture/private ")) return Response.json({ message: "Validation Failed" }, { status: 422 });
   const repo = q.slice(5, q.indexOf(" "));
   const items = [

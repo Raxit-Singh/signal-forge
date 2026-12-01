@@ -22,7 +22,7 @@ import { isLegacySource, isPaidSource, isPublicSource, streamsOf } from "@/lib/s
 import type { AliasRule } from "@/lib/sources/relevance";
 import type { CandidateMention, ExpansionParent, PublicSourceId, SearchResult, SearchWindow, SourceAdapter } from "@/lib/sources/types";
 import { estimateFromRow, groupIntervalMinutes, refreshActivity } from "./activity";
-import { createSourceContext, type BillingMember, type PaidCall, type UsageEvent } from "./context";
+import { REFUSALS, createSourceContext, secondsToNextMonth, type BillingMember, type PaidCall, type UsageEvent } from "./context";
 import { paidCollectionEnabled } from "./sources";
 import { websiteDomain } from "./query-sync";
 
@@ -285,6 +285,21 @@ export async function runMonitorQuery(
     return { provider, stream: q.stream, skipped: "covered_by_shared" };
   }
 
+  // A paid search runs on its own product's budget: when that's used up it waits, even if a shared fetch
+  // with another product could have paid for it.
+  if (paid && !(await hasPaidBudget(admin, q.product_id))) {
+    const err = new SourceError("budget", REFUSALS.workspace_budget_exhausted!, { retryAfterSeconds: Math.min(secondsToNextMonth(), 26 * 3600) });
+    // Same as a refused reservation: the checkpoint doesn't move and the next run is pushed back.
+    const failures = q.consecutive_failures + 1;
+    const retry = failureRetry(err, q.interval_minutes ?? ctx.plan_min_minutes, failures, adapter.name, now);
+    await admin.from("monitoring_queries").update({
+      consecutive_failures: failures, next_run_at: retry.next.toISOString(),
+      coverage_confidence: failures >= 2 ? "low" : "medium", interval_reasons: [retry.reason],
+    }).eq("id", q.id);
+    await logExecution(admin, { q, job, started, status: "failed", detail: err.message });
+    throw new MonitorJobError(err, provider, leadWindow, scope);
+  }
+
   // Shared query registry: one upstream fetch serves every product with the same fingerprint
   // (continuations work on one product's own unread window, so they aren't shared).
   let lockHolder: string | null = null;
@@ -306,7 +321,7 @@ export async function runMonitorQuery(
       if (await scanStopped(admin, s.product_id)) continue; // Stop scan: nothing is collected for it, shared or not
       const sctx = await loadContext(admin, s.product_id, provider).catch(() => null);
       if (!sctx || sctx.archived) continue;
-      if (paid && sctx.paid_allowance_usd <= 0) continue;
+      if (paid && (sctx.paid_allowance_usd <= 0 || !(await hasPaidBudget(admin, s.product_id)))) continue;
       members.push({ q: s, ctx: sctx, rules: await loadRules(admin, s.product_id), window: windowFor(s, now, paid, null, false) });
     }
   }
@@ -385,7 +400,11 @@ export async function runMonitorQuery(
 
     const perRequest = new Map<string, { relevant: number; duplicates: number }>();
     const results: MonitorResult[] = [];
+    // Only members every paid call was charged to get its results; a member the reservation dropped
+    // (its budget ran out) isn't served on another member's money and keeps its own schedule.
+    const funded = (m: Member) => m.q.id === q.id || paidCalls.every((c) => c.products.includes(m.q.product_id));
     for (const m of members) {
+      if (!funded(m)) continue;
       const r = await ingestForMember(admin, provider, adapter, m, allItems, search, now, perRequest);
       const resume = decideResume({
         profile, window: m.window, items: search.items.filter((i) => i.publishedAt >= m.window.since), saturated: Boolean(search.saturated),
@@ -458,6 +477,13 @@ export async function runMonitorQuery(
 }
 
 /** Ingests one product's historical results (no shared fetch, no audit bookkeeping). */
+/** Whether a product's account still has paid-source budget left this month. */
+async function hasPaidBudget(admin: SupabaseClient, productId: string): Promise<boolean> {
+  const { data } = await admin.rpc("svc_paid_budget_context", { p_product_id: productId });
+  const b = data as { allowance_usd?: number; spent_usd?: number } | null;
+  return b !== null && Number(b.allowance_usd ?? 0) > Number(b.spent_usd ?? 0);
+}
+
 export async function ingestForBackfill(
   admin: SupabaseClient, provider: PublicSourceId, adapter: SourceAdapter, productId: string, items: CandidateMention[], now: Date,
 ): Promise<{ inserted: number; duplicates: number; overLimit: number; relevant: number }> {

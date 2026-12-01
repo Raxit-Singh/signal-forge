@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { exchangeUserCode, verifyUserInstallation } from "@/lib/agent/github-app";
+import { exchangeUserCode, userInstallationRepoIds, verifyUserInstallation } from "@/lib/agent/github-app";
 import { verifyState } from "@/lib/agent/signed-state";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { githubAppConfig } from "@/lib/server/agent/tasks";
@@ -28,10 +28,13 @@ export async function GET(req: NextRequest) {
   const userToken = await exchangeUserCode(app, code);
   const inst = userToken ? await verifyUserInstallation(userToken, installationId) : null;
   if (!inst) return back("github=unverified");
+  // Repositories are later chosen only from those this GitHub user can access, not everything the installation can.
+  const userRepoIds = await userInstallationRepoIds(userToken!, inst.id);
+  if (!userRepoIds) return back("github=unverified");
   const admin = createAdminClient();
   const { error } = await admin.from("github_installations").upsert({
     workspace_id: st.w, installation_id: inst.id, account_login: inst.account, repository_selection: inst.repositorySelection,
-    permissions: inst.permissions, installed_by: user.id, revoked_at: null,
+    permissions: inst.permissions, installed_by: user.id, revoked_at: null, user_repo_ids: userRepoIds,
   }, { onConflict: "workspace_id,installation_id" });
   if (error) return back("github=failed");
   await audit(admin, st.w, user.id, "agent.github_installed", String(inst.id), { account: inst.account });

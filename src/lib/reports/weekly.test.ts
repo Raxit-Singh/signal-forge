@@ -52,3 +52,9 @@ test("CSV: sections, quoting, and no spreadsheet formulas from post titles", () 
   assert.ok(csv.includes(`"'=HYPERLINK(""x""), ""quoted"""`), "formula neutralised and quotes escaped");
   assert.match(csv, /Summary\r\nmetric,this_week,previous_week\r\nrelevant_mentions,0,0/);
 });
+
+test("CSV: a carriage return inside a value can't start a new row with a formula", () => {
+  const csv = reportCsv({ ...base({ issues: [{ id: "i", title: "bug report: x\r=1+1", category: "bug", priority: null, postsInPeriod: 1, reporters: 1, isNew: true, trend: null }] }), highlights: [] }, (s) => s);
+  assert.ok(csv.includes(`"bug report: x\r'=1+1"`), "quoted, and the formula after the CR neutralised");
+  assert.ok(!csv.includes("x\r=1+1"));
+});

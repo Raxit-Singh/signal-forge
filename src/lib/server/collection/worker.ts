@@ -166,6 +166,7 @@ export async function tick(budgetMs: number): Promise<TickSummary> {
         await admin.rpc("svc_purge_workspace_events");
         await admin.rpc("svc_ai_purge_cache");
         await admin.rpc("svc_purge_email_log");
+        await admin.rpc("svc_purge_unused_oauth_clients");
         for (const s of sourceSetup()) {
           if (!s.configured) await recordHealth(admin, s.id, { status: "not_configured", error: s.reason });
         }

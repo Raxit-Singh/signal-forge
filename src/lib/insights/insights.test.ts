@@ -59,7 +59,7 @@ test("new issue URL: prefilled for the user to submit; invalid repos rejected; l
 test("duplicate search: distinctive words without the product name; matches ranked, 'likely' only with real overlap", () => {
   const words = searchTerms({ title: "Bug reports: login freeze", area: "login", topTerms: ["freeze", "acme", "spinner"] }, "Acme");
   assert.deepEqual(words, ["login", "freeze", "spinner"]);
-  assert.equal(issueSearchQuery("acme/app", words), "repo:acme/app is:issue login OR freeze OR spinner");
+  assert.equal(issueSearchQuery("acme/app", words), "repo:acme/app is:issue is:public login OR freeze OR spinner");
   // Words recurring across the issue's posts fill in when there are few stored terms; one-off words don't.
   assert.deepEqual(searchTerms({ title: "Bug reports: login", area: "login", topTerms: [] }, "Acme", [
     "Acme freezes when I login", "Login screen freezes forever", "Signing in is stuck", "Stuck on the spinner",

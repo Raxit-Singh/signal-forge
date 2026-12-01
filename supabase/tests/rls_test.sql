@@ -669,6 +669,15 @@ select t.throws(format($$insert into public.monitoring_queries (workspace_id, pr
   (select v from ids where k = 'ws_a'), (select v from ids where k = 'p_a')), 'users cannot set query fingerprints', 'permission denied');
 select t.throws(format($$update public.monitoring_queries set interval_minutes = 15 where product_id = %L$$, (select v from ids where k = 'p_a')),
   'users cannot change adaptive schedule state', 'permission denied');
+-- Queries are planned on the server from the plan-limited keywords: users can't add, re-enable, edit or delete them.
+select t.throws(format($$insert into public.monitoring_queries (workspace_id, product_id, provider, query, enabled) values (%L, %L, 'youtube', 'x', true)$$,
+  (select v from ids where k = 'ws_a'), (select v from ids where k = 'p_a')), 'users cannot add monitoring queries', 'permission denied');
+select t.throws(format($$update public.monitoring_queries set enabled = true where product_id = %L$$, (select v from ids where k = 'p_a')),
+  'users cannot re-enable monitoring queries', 'permission denied');
+select t.throws(format($$update public.monitoring_queries set query = 'other' where product_id = %L$$, (select v from ids where k = 'p_a')),
+  'users cannot edit monitoring query text', 'permission denied');
+select t.throws(format($$delete from public.monitoring_queries where product_id = %L$$, (select v from ids where k = 'p_a')),
+  'users cannot delete monitoring queries', 'permission denied');
 reset role;
 set role anon;
 select t.throws($$select * from public.launch_boosts$$, 'anon cannot read launch boosts', 'permission denied');
@@ -1704,6 +1713,61 @@ select t.ok(private.effective_plan_id((select v from ids where k = 'acc_e1')) = 
   and private.effective_plan_id((select v from ids where k = 'acc_w1')) = 'pro'
   and (select count(*) from private.account_workspaces((select v from ids where k = 'acc_e1'))) = 1,
   'a member''s own workspace keeps its own plan; the invited workspace stays on its owner''s');
+
+-- The paying owner can't hand their workspace's billing to someone else by stepping down.
+select t.as_user('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+select public.set_member_role((select v from ids where k = 'acc_w1'), '00000000-0000-0000-0000-0000000000a2', 'owner');
+select t.throws(format($$select public.set_member_role(%L, '00000000-0000-0000-0000-0000000000a1', 'admin')$$, (select v from ids where k = 'acc_w1')),
+  'the billing owner cannot step down themselves', 'uses your plan');
+select t.throws(format($$select public.remove_member(%L, '00000000-0000-0000-0000-0000000000a1')$$, (select v from ids where k = 'acc_w1')),
+  'the billing owner cannot leave while another owner would take over billing', 'uses your plan');
+select public.set_member_role((select v from ids where k = 'acc_w1'), '00000000-0000-0000-0000-0000000000a2', 'admin');
+reset role;
+select t.ok(private.billing_owner((select v from ids where k = 'acc_w1')) = '00000000-0000-0000-0000-0000000000a1',
+  'billing stays with the owner who pays');
+
+-- Deleting a workspace keeps this period's usage on the account.
+select t.as_user('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+insert into ids select 'acc_w3', public.create_workspace('Dana Three');
+reset role;
+select private.lock_usage_period((select v from ids where k = 'acc_w3'));
+update public.mention_usage_periods set mentions_consumed = 7 where workspace_id = (select v from ids where k = 'acc_w3');
+insert into public.ai_usage_records (workspace_id, provider, model, purpose, billed_to, success, status, period_start, input_tokens, output_tokens)
+values ((select v from ids where k = 'acc_w3'), 'gemini', 'm', 'classify', 'signalforge', true, 'settled',
+        (select period_start from private.billing_period((select v from ids where k = 'acc_w3'))), 200, 100);
+select t.as_user('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+delete from public.workspaces where id = (select v from ids where k = 'acc_w3');
+reset role;
+select t.ok(not exists (select 1 from public.workspaces where id = (select v from ids where k = 'acc_w3')), 'the workspace was deleted');
+select t.ok((private.workspace_usage((select v from ids where k = 'acc_w1')) ->> 'mentions_consumed')::int = 10007,
+  'mentions used in a deleted workspace still count against the account this period');
+select t.ok(private.ai_tokens_used((select v from ids where k = 'acc_w1'),
+    (select period_start from private.billing_period((select v from ids where k = 'acc_w1'))), 'signalforge') = 1800,
+  'AI tokens used in a deleted workspace still count against the account this period');
+
+-- The account's last workspace can't be deleted by its user while it has usage this period.
+insert into public.ai_usage_records (workspace_id, provider, model, purpose, billed_to, success, status, period_start, input_tokens, output_tokens)
+values ((select v from ids where k = 'acc_e1'), 'gemini', 'm', 'classify', 'signalforge', true, 'settled',
+        (select period_start from private.billing_period((select v from ids where k = 'acc_e1'))), 10, 10);
+select t.as_user('00000000-0000-0000-0000-0000000000a2');
+set role authenticated;
+select t.throws(format($$delete from public.workspaces where id = %L$$, (select v from ids where k = 'acc_e1')),
+  'the last workspace with usage this period cannot be deleted to reset the allowance', 'used part of this month');
+reset role;
+select t.ok(exists (select 1 from public.workspaces where id = (select v from ids where k = 'acc_e1')), 'the last workspace is kept');
+
+-- Unused OAuth clients and idle per-caller rate-limit rows are purged; clients with a grant stay.
+insert into public.oauth_clients (client_id, client_name, redirect_uris, created_at) values ('sfc_purge_test_aaaaaaaaaaaaaa', 'x', '{https://claude.ai/api/mcp/auth_callback}', now() - interval '2 days');
+insert into public.rate_limit_buckets (key, tokens, updated_at) values ('oauth-register:ip:test', 1, now() - interval '2 days');
+set role service_role;
+select public.svc_purge_unused_oauth_clients();
+reset role;
+select t.ok(not exists (select 1 from public.oauth_clients where client_id = 'sfc_purge_test_aaaaaaaaaaaaaa')
+  and not exists (select 1 from public.rate_limit_buckets where key = 'oauth-register:ip:test'),
+  'unused OAuth clients and idle rate-limit rows are purged');
 
 -- ===================================================================== summary
 do $$

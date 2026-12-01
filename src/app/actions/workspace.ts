@@ -98,6 +98,7 @@ export async function deleteWorkspaceAction(_: ActionState, formData: FormData):
   const { error, count } = await supabase.from("workspaces").delete({ count: "exact" }).eq("id", id.data);
   if (error) {
     if (error.hint === "billing_active") return failure("Cancel the paid subscription before deleting this workspace.");
+    if (error.hint === "usage_this_period") return failure(error.message);
     logServerError("deleteWorkspace", error);
     return failure("Couldn't delete the workspace.");
   }
