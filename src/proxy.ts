@@ -100,10 +100,12 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // Do not run code between createServerClient and getUser(): it must refresh the session.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Do not run code between createServerClient and getClaims(): it must refresh the session.
+  // getClaims() checks the token's signature locally against the project's public signing keys (ES256), so this
+  // runs on every request without a round trip to Supabase Auth. Pages and actions still confirm with getUser().
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  const user = claims?.sub ? { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null } : null;
 
   if (!user && isApp) {
     const url = request.nextUrl.clone();
