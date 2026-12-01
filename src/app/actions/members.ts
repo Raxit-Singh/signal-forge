@@ -1,5 +1,7 @@
 "use server";
 
+import { hasEarlyAccess } from "@/lib/early-access";
+
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -127,6 +129,9 @@ export async function acceptInvitationAction(_: ActionState, formData: FormData)
   const token = tokenSchema.safeParse(formData.get("token"));
   if (!token.success) return failure("This invitation link isn't valid.");
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return failure("Your session has expired. Sign in again.");
+  if (!hasEarlyAccess(user.email)) return failure("Heardex is invite-only for now.");
   const { data: ws, error } = await supabase.rpc("accept_invitation", { p_token_hash: await hashInviteToken(token.data) });
   if (error || !ws) {
     if (error?.code === "22023" || error?.code === "42501") return failure(error.message);

@@ -39,11 +39,11 @@ test("add → searches created → share of voice, volume and sentiment on commo
   const form = main.getByTestId("add-competitor");
   await form.getByLabel("Competitor name").fill("Zorblax Metrics");
   await form.getByLabel(/Extra keywords/).fill("zorblax.io, Zorblax app, zorblax hq");
-  await form.getByRole("button", { name: "Start tracking" }).click();
+  await form.getByRole("button", { name: "Add competitor" }).click();
   await expect(form.getByText("Up to 2 extra keywords")).toBeVisible();
   // Keywords are shared with the product (Pro: 3 in total), so the name plus one extra.
   await form.getByLabel(/Extra keywords/).fill("zorblax.io");
-  await form.getByRole("button", { name: "Start tracking" }).click();
+  await form.getByRole("button", { name: "Add competitor" }).click();
   await expect(form.getByText("Tracking Zorblax Metrics")).toBeVisible();
 
   const comp = main.getByTestId("competitor");

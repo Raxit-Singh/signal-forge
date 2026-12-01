@@ -183,6 +183,8 @@ function Embers() {
         w = a.width = b.width = a.clientWidth;
         h = a.height = b.height = a.clientHeight;
       }
+      // Hidden or collapsed (0×0): drawing a 0-sized canvas throws, so wait for a real size.
+      if (!w || !h) return;
       for (const src of sources) {
         let n = src.rate * dt;
         while (n > 1 || Math.random() < n) { spawn(src); n--; }

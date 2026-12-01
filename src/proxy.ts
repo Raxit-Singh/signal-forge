@@ -41,7 +41,13 @@ function contentSecurityPolicy(nonce: string): string {
 }
 
 export async function proxy(request: NextRequest) {
-  const path = request.nextUrl.pathname;
+  // Classify the decoded path, as the router resolves it: /%6Fnboarding must count as /onboarding.
+  let path: string;
+  try {
+    path = decodeURIComponent(request.nextUrl.pathname);
+  } catch {
+    return new NextResponse("Bad request", { status: 400 });
+  }
   const isPublic = isPublicPath(path, { prototypes: PROTOTYPES });
   const isApp = isAppPath(path);
   const markdown = !isApiPath(path) && prefersMarkdown(request.headers.get("accept"));

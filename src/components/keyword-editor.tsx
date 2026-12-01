@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Input } from "@/components/ui/primitives";
@@ -40,6 +40,10 @@ export function KeywordEditor({
   const [typed, setTyped] = useState<Record<string, { context: string; skip: string }>>(() =>
     Object.fromEntries(initial.map((a) => [a.term, { context: joinTerms(a.contextTerms), skip: joinTerms(a.negativeTerms) }])));
   const [draft, setDraft] = useState("");
+  // Why the last Add did nothing, or what to do next, said under the box.
+  const [addNote, setAddNote] = useState<{ tone: "error" | "info"; text: string } | null>(null);
+  const [savedPayload, setSavedPayload] = useState(() => JSON.stringify(initial.map(({ reason: _r, ...a }) => a)));
+  const submitted = useRef(savedPayload);
   const [state, action] = useActionState(saveAliasesAction, idle);
   const addId = useId();
 
@@ -56,7 +60,14 @@ export function KeywordEditor({
 
   const add = () => {
     const term = draft.trim();
-    if (term.length < 2 || aliases.some((a) => a.term.toLowerCase() === term.toLowerCase())) return;
+    if (term.length < 2) {
+      setAddNote({ tone: "error", text: "Type at least 2 letters." });
+      return;
+    }
+    if (aliases.some((a) => a.term.toLowerCase() === term.toLowerCase())) {
+      setAddNote({ tone: "error", text: `“${term}” is already in the list.` });
+      return;
+    }
     const amb = isAmbiguousCustomTerm(term);
     const full = Boolean(allowance) && aliases.filter((a) => a.enabled).length >= allowance!.available;
     setAliases((l) => [
@@ -68,12 +79,22 @@ export function KeywordEditor({
     ]);
     setTyped((t) => ({ ...t, [term]: { context: "", skip: "" } }));
     setDraft("");
+    setAddNote(
+      amb ? { tone: "info", text: `Added “${term}”. It has other meanings, so add a word it appears with, then save.` }
+        : full ? { tone: "info", text: `Added “${term}”, switched off: ${overReason(allowance!)}` }
+          : { tone: "info", text: `Added “${term}”. Press ${mode === "onboarding" ? "Save and continue" : "Save keywords"} to start listening.` },
+    );
   };
 
   const payload = JSON.stringify(
     aliases.map(({ reason: _reason, ...a }) => a),
   );
   const enabledCount = aliases.filter((a) => a.enabled).length;
+  const unsaved = payload !== savedPayload;
+  // A successful save makes what was sent the new saved state.
+  useEffect(() => {
+    if (state.status === "success") setSavedPayload(submitted.current);
+  }, [state]);
   const atLimit = Boolean(allowance) && enabledCount >= allowance!.available;
   const overLimit = Boolean(allowance) && enabledCount > allowance!.available;
   // One keyword for this product and it's the product name (always on): adding others could never switch them on.
@@ -87,7 +108,7 @@ export function KeywordEditor({
       : null;
 
   return (
-    <form action={action} className="grid gap-4">
+    <form action={action} onSubmit={() => { submitted.current = payload; }} className="grid gap-4">
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="aliases" value={payload} />
@@ -212,7 +233,7 @@ export function KeywordEditor({
             value={draft}
             maxLength={100}
             placeholder="Add a keyword"
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => { setDraft(e.target.value); setAddNote(null); }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -224,6 +245,11 @@ export function KeywordEditor({
             <Plus /> Add
           </Button>
         </div>
+        {addNote && (
+          <p className={cn("text-xs", addNote.tone === "error" ? "text-negative" : "text-muted-foreground")} role={addNote.tone === "error" ? "alert" : "status"}>
+            {addNote.text}
+          </p>
+        )}
       </div>
       )}
 
@@ -246,7 +272,8 @@ export function KeywordEditor({
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          {blocked && <span className="text-xs text-warning" role="status">{blocked}</span>}
+          {blocked ? <span className="text-xs text-warning" role="status">{blocked}</span>
+            : unsaved && mode === "settings" && <span className="text-xs text-warning" role="status">Not saved yet</span>}
           <SubmitButton disabled={enabledCount === 0 || overLimit} pendingLabel="Saving…">
             {mode === "onboarding" ? "Save and continue" : "Save keywords"}
           </SubmitButton>

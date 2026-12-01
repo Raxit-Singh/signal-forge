@@ -97,7 +97,7 @@ export const DOCS: Doc[] = [
               {[
                 ["Overview", "This period at a glance: total mentions, where the conversation is, platform cards, open issues and negative posts by weekday."],
                 ["Mentions", "Every mention, with filters by platform, type, sentiment and relevance, and the matches waiting for your review."],
-                ["Issues", "Mentions grouped into bugs, feature requests and complaints, ranked by priority (paid plans)."],
+                ["Issues", "Mentions grouped into bugs, feature requests and complaints, ranked by priority."],
                 ["Trends", "Mention volume over time, unique authors, engagement and period-over-period changes."],
                 ["Competitors", "Share of voice, volume and sentiment against the competitors you add."],
                 ["Insights", "Deeper analysis of open issues: summaries, feature evaluations, GitHub checks and issue drafts, and Claude's investigations."],

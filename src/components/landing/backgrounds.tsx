@@ -43,6 +43,7 @@ function eclipse(enterAt = ENTER_AT): Scene {
   const embers: Array<{ x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; seed: number }> = [];
   let lastT = 0;
   return (ctx, w, h, t, p) => {
+    if (w < 1 || h < 1) return; // a 0-sized grid canvas can't be drawn
     ctx.clearRect(0, 0, w, h);
     const dt = lastT ? Math.min(0.05, Math.max(0, t - lastT)) : 0;
     lastT = t;

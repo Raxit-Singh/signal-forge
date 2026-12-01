@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PackagePlus, Plus, Swords } from "lucide-react";
+import { PackagePlus, Swords } from "lucide-react";
 import { CountUp } from "@/components/motion";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveProduct, getWorkspacePlan, getWorkspaceUsage, hasRole, requireWorkspace } from "@/lib/server/session";
@@ -95,13 +95,8 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
             ) : (
               <p className="max-w-[48ch] text-[14px] text-muted-foreground">
                 Add competitors to see who owns the conversation: share of voice, daily volume and sentiment, measured on the same sources over the same time.
+                {canManage && limit > 0 && !addBlocked && <> <a href="#add-competitor" className="text-foreground underline underline-offset-2">Add one below</a>.</>}
               </p>
-            )}
-            {/* Only a shortcut down to the form (whose own button adds); hidden when the plan can't add any. */}
-            {canManage && limit > 0 && !addBlocked && (
-              <a href="#add-competitor" className="press flex h-11 w-fit items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_8px_24px_-8px_color-mix(in_oklab,var(--signal)_80%,transparent)]">
-                <Plus className="size-4" aria-hidden />Add a competitor
-              </a>
             )}
             {canManage && limit === 0 && (
               <Link href="/settings/billing" className="press flex h-11 w-fit items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground">

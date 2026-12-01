@@ -38,7 +38,7 @@ const QA: Array<{ q: string; a: React.ReactNode }> = [
   },
   {
     q: "What happens when someone praises my product?",
-    a: "On paid plans, our AI files the post under Testimonials with a link to the original, so the kind words are all in one place. These are public posts, so ask the author before using their words in your marketing.",
+    a: "Our AI files the post under Testimonials with a link to the original, so the kind words are all in one place. These are public posts, so ask the author before using their words in your marketing.",
   },
 ];
 

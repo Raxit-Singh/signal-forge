@@ -1191,7 +1191,7 @@ create function t.ai_reserve(billed text, tokens bigint, micro bigint, ws_key te
   select public.svc_ai_reserve((select v from ids where k = ws_key), null, case when billed = 'byok' then 'anthropic' else 'signalforge' end::public.ai_provider,
     'claude-haiku-5-5', 'classify', billed, tokens, micro);
 $$;
-select t.ok(t.ai_reserve('signalforge', 100, 10) ->> 'reason' = 'plan_budget', 'Free plan has no SignalForge AI tokens');
+select t.ok(t.ai_reserve('signalforge', 2000000, 10) ->> 'reason' = 'plan_budget', 'Free plan''s 1M monthly AI tokens are enforced');
 update public.subscriptions set plan_id = 'pro', status = 'active' where workspace_id = (select v from ids where k = 'ws_d');
 select t.ok(t.ai_reserve('signalforge', 100, 10) ->> 'reason' = 'global_budget_missing', 'no operator global AI budget → nothing is spent');
 insert into public.ai_global_budget (monthly_limit_usd, note) values (0.01, 'test');
@@ -1258,8 +1258,8 @@ delete from public.ai_global_budget;
 update public.subscriptions set plan_id = 'free' where workspace_id = (select v from ids where k = 'ws_d');
 select t.ok((public.svc_ai_reserve((select v from ids where k = 'ws_d'), null, 'signalforge', 'mock-classifier', 'classify', 'test', 1000, 0) ->> 'ok')::boolean,
   'test-classifier calls need no SignalForge budget (Free plan, no global limit)');
-select t.ok(public.svc_ai_reserve((select v from ids where k = 'ws_d'), null, 'gemini', 'gemini-3.1-flash-lite', 'classify', 'signalforge', 1000, 500) ->> 'reason' = 'plan_budget',
-  'Gemini calls billed to SignalForge still need a plan allowance');
+select t.ok(public.svc_ai_reserve((select v from ids where k = 'ws_d'), null, 'gemini', 'gemini-3.1-flash-lite', 'classify', 'signalforge', 2000000, 500) ->> 'reason' = 'plan_budget',
+  'Gemini calls billed to SignalForge still need a plan allowance (Free: 1M tokens)');
 select t.throws($$select public.svc_ai_reserve(gen_random_uuid(), null, 'gemini', 'm', 'classify', 'customer', 1, 1)$$, 'unknown billing tags are refused', 'invalid reservation');
 insert into ai_res select 'r3', (public.svc_ai_reserve((select v from ids where k = 'ws_d'), null, 'signalforge', 'mock-classifier', 'embed', 'test', 10, 0) ->> 'id')::bigint;
 select public.svc_ai_settle_v2((select id from ai_res where k = 'r3'), 10, 0, 0, 0, true, null, null, 1, null);

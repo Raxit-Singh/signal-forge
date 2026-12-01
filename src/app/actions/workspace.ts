@@ -11,12 +11,15 @@ import {
   AuthorizationError, PRODUCT_COOKIE, WORKSPACE_COOKIE, getUser, requireWorkspaceRole,
 } from "@/lib/server/session";
 import { rememberOptions } from "@/lib/server/consent";
+import { hasEarlyAccess } from "@/lib/early-access";
 
 const COOKIE_OPTS = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 };
 
 export async function createWorkspaceAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getUser();
   if (!user) return failure("Your session has expired. Sign in again.");
+  // Checked here too, not only by the page redirect: a server action can be posted from any path.
+  if (!hasEarlyAccess(user.email)) return failure("Heardex is invite-only for now.");
   const parsed = workspaceNameSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalid(parsed.error);
 
