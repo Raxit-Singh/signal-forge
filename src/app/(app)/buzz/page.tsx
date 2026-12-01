@@ -139,7 +139,7 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
             </div>
           </section>
 
-          <section className="panel rise grid gap-4 rounded-[18px] p-5 sm:p-6" style={{ ["--d" as string]: "380ms" }}>
+          <section className="panel rise grid gap-4 rounded-xl p-5 sm:p-6" style={{ ["--d" as string]: "380ms" }}>
             <div className="grid gap-1">
               <h2 className="text-[20px] font-medium tracking-[-0.02em]">Mentions over time</h2>
               <p className="max-w-[90ch] text-[12px] text-muted-foreground">
@@ -156,7 +156,7 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
           </section>
 
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-12">
-            <section className="panel rise grid content-start gap-5 rounded-[18px] p-5 md:col-span-2 xl:col-span-6" style={{ ["--d" as string]: "440ms" }}>
+            <section className="panel rise grid content-start gap-5 rounded-xl p-5 md:col-span-2 xl:col-span-6" style={{ ["--d" as string]: "440ms" }}>
               <div className="grid gap-1">
                 <h2 className="text-[13px] text-muted-foreground">Where the conversation is</h2>
                 <p className="text-[12px] text-muted-foreground/80">Relevant mentions by platform · {range.label.toLowerCase()} · pick one to chart it</p>
@@ -169,18 +169,18 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
               }} />
             </section>
 
-            <section className="panel rise grid content-start gap-4 rounded-[18px] p-5 xl:col-span-3" style={{ ["--d" as string]: "500ms" }}>
+            <section className="panel rise grid content-start gap-4 rounded-xl p-5 xl:col-span-3" style={{ ["--d" as string]: "500ms" }}>
               <div className="grid gap-1">
                 <h2 className="text-[13px] text-muted-foreground">Posts vs comments</h2>
                 <p className="text-[12px] text-muted-foreground/80">Comments include replies and quote posts.</p>
               </div>
               {totalTyped > 0 && (
                 <div className="flex h-24 gap-1.5" aria-hidden>
-                  <div className="grow-y grid content-end rounded-2xl bg-gradient-to-b from-foreground/85 to-foreground/55 p-3 text-background" style={{ flex: Math.max(t.posts, 0.0001), ["--d" as string]: "650ms" }}>
+                  <div className="grow-y grid content-end rounded-xl bg-gradient-to-b from-foreground/85 to-foreground/55 p-3 text-background" style={{ flex: Math.max(t.posts, 0.0001), ["--d" as string]: "650ms" }}>
                     <span className="text-[20px] font-semibold leading-none">{Math.round((t.posts / totalTyped) * 100)}%</span>
                   </div>
                   {t.comments > 0 && (
-                    <div className="grow-y grid content-end rounded-2xl p-3" style={{ flex: Math.max(t.comments, 0.0001), ["--d" as string]: "720ms",
+                    <div className="grow-y grid content-end rounded-xl p-3" style={{ flex: Math.max(t.comments, 0.0001), ["--d" as string]: "720ms",
                       background: "repeating-linear-gradient(90deg, color-mix(in oklab, var(--foreground) 35%, transparent) 0 3px, transparent 3px 8px)" }}>
                       <span className="w-fit rounded-full bg-background/85 px-1.5 text-[13px] font-semibold">{Math.round((t.comments / totalTyped) * 100)}%</span>
                     </div>
@@ -194,7 +194,7 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
               {totalTyped !== t.relevant && <p className="text-[12px] text-muted-foreground">Some mentions have no type and aren&apos;t split.</p>}
             </section>
 
-            <section className="panel rise grid content-start gap-4 rounded-[18px] p-5 xl:col-span-3" style={{ ["--d" as string]: "560ms" }}>
+            <section className="panel rise grid content-start gap-4 rounded-xl p-5 xl:col-span-3" style={{ ["--d" as string]: "560ms" }}>
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[13px] text-muted-foreground">Virality score</h2>
                 <Badge tone="info">Experimental</Badge>
@@ -299,7 +299,7 @@ function GrowthLine({ growth }: { growth: Growth }) {
 
 function Momentum({ i, label, value, growth, hint }: { i: number; label: string; value: number; growth: Growth | null; hint?: string }) {
   return (
-    <div className="panel rise grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-[18px] p-4" style={{ ["--d" as string]: `${160 + i * 60}ms` }}>
+    <div className="panel rise grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-xl p-4" style={{ ["--d" as string]: `${160 + i * 60}ms` }}>
       <span className="truncate text-[12px] text-muted-foreground">{label}</span>
       <CountUp value={value} className="text-[26px] font-semibold leading-none tracking-[-0.03em]" />
       {growth ? <GrowthLine growth={growth} /> : <span className="text-[12px] text-muted-foreground">{hint}</span>}

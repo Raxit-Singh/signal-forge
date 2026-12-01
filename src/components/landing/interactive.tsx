@@ -79,7 +79,7 @@ export function FaqCards({ items }: { items: FaqItem[] }) {
         return (
           <div key={it.tab} className={cn("relative", i > 0 && "-mt-3")} style={{ zIndex: i + 1 }}>
             <button type="button" aria-expanded={isOpen} aria-controls={`${base}-${i}`} id={`${base}-h-${i}`} onClick={() => setOpen(i)}
-              className="block w-full text-left focus-visible:outline-2 focus-visible:outline-[var(--red)]">
+              className="block w-full text-left focus-visible:outline-1 focus-visible:outline-foreground/40">
               <span className="block h-10 w-[200px] px-5 pt-2.5 text-[17px] font-semibold max-md:w-[120px]"
                 style={{ marginLeft: step, background: FAQ_COLORS[i % 3], clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 100%, 0 100%)" }}>
                 {it.tab}

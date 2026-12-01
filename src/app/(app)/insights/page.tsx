@@ -123,7 +123,7 @@ export default async function InsightsPage() {
             {ai.ok ? "Heardex Intelligence on" : <>{ai.message} <Link href="/settings/ai" className="underline underline-offset-2">Details</Link></>}
           </div>
         </div>
-        <section className="panel rise grid content-start gap-4 self-end rounded-[18px] p-5" style={{ ["--d" as string]: "120ms" }} aria-label="From feedback to fix">
+        <section className="panel rise grid content-start gap-4 self-end rounded-xl p-5" style={{ ["--d" as string]: "120ms" }} aria-label="From feedback to fix">
           <div className="grid gap-1">
             <h2 className="text-[13px] text-muted-foreground">From feedback to fix</h2>
             <p className="text-[12px] text-muted-foreground/80">How far your open issues have got. Each step is done from an issue&apos;s page.</p>
@@ -167,7 +167,7 @@ export default async function InsightsPage() {
               const kinds = done.get(c.id);
               const hot = c.suggested_priority === "critical" || c.suggested_priority === "high";
               return (
-                <li key={c.id} className={`panel lift rise relative grid content-between gap-3 overflow-hidden rounded-[18px] p-5 text-[13px] ${hot ? "border-signal/25" : ""}`}
+                <li key={c.id} className={`panel lift rise relative grid content-between gap-3 overflow-hidden rounded-xl p-5 text-[13px] ${hot ? "border-signal/25" : ""}`}
                   style={{ ["--d" as string]: `${200 + Math.min(n, 10) * 40}ms` }}>
                   {c.suggested_priority && <span className="absolute inset-y-5 left-0 w-[3px] rounded-r-full" style={{ background: PRIORITY_INK[c.suggested_priority], boxShadow: hot ? "var(--signal-glow)" : undefined }} aria-hidden />}
                   <div className="grid gap-2">
@@ -209,7 +209,7 @@ export default async function InsightsPage() {
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-        <section className="panel rise grid content-start gap-4 rounded-[18px] p-5" style={{ ["--d" as string]: "300ms" }}>
+        <section className="panel rise grid content-start gap-4 rounded-xl p-5" style={{ ["--d" as string]: "300ms" }}>
           <h2 className="text-[13px] text-muted-foreground">Recent analyses</h2>
           {recent.length === 0 ? <p className="text-[13px] text-muted-foreground">None yet.</p> : (
             <ul className="grid" aria-label="Recent analyses">
@@ -232,7 +232,7 @@ export default async function InsightsPage() {
             </ul>
           )}
         </section>
-        <section className="panel rise grid content-start gap-4 rounded-[18px] p-5" style={{ ["--d" as string]: "360ms" }}>
+        <section className="panel rise grid content-start gap-4 rounded-xl p-5" style={{ ["--d" as string]: "360ms" }}>
           <div className="grid gap-1">
             <h2 className="text-[13px] text-muted-foreground">Developer agent</h2>
             <p className="text-[12px] text-muted-foreground/80">Investigations your Claude ran in your codebase. <Link href="/settings/agent" className="underline underline-offset-2">Settings</Link></p>

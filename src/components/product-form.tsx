@@ -43,7 +43,7 @@ export function ProductForm({ mode, product }: { mode: "create" | "edit"; produc
           state={state} placeholder="Freelance developers" />
       </div>
 
-      <fieldset className="grid gap-4 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] p-4">
+      <fieldset className="grid gap-4 rounded-xl border border-foreground/[0.08] bg-foreground/[0.02] p-4">
         <legend className="flex items-center gap-2 px-1 text-[13px] font-medium">
           <span className="flex -space-x-1.5" aria-hidden>
             {(mode === "edit" ? ["github", "app_store", "google_play"] : ["github", "app_store"]).map((s) => <PlatformMark key={s} source={s} size={22} className="bg-background" />)}

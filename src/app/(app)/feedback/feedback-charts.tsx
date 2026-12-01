@@ -202,7 +202,7 @@ export function PlatformMatrix({ rows, kinds, query }: { rows: PlatformRow[]; ki
   }
   return (
     <div className="grid gap-5">
-      <div role="radiogroup" aria-label="Kind of feedback" className="panel flex w-fit max-w-full flex-wrap gap-0.5 rounded-[22px] p-1 text-[13px]">
+      <div role="radiogroup" aria-label="Kind of feedback" className="panel flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl p-1 text-[13px]">
         {tabs.map((t) => (
           <button key={t.key} type="button" role="radio" aria-checked={tab === t.key} onClick={() => setTab(t.key)}
             className={cn("press flex h-8 shrink-0 items-center gap-2 rounded-full px-3.5 transition-colors duration-200",

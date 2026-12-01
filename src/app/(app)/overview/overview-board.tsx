@@ -70,7 +70,7 @@ function Delta({ v, className }: { v: number | null; className?: string }) {
 }
 
 function Card({ d, className, children }: { d: number; className?: string; children: React.ReactNode }) {
-  return <section className={cn("panel rise grid h-full content-start gap-4 rounded-[18px] p-5", className)} style={vars({ "--d": `${d}ms` })}>{children}</section>;
+  return <section className={cn("panel rise grid h-full content-start gap-4 rounded-xl p-5", className)} style={vars({ "--d": `${d}ms` })}>{children}</section>;
 }
 
 function CardHead({ title, icon: Icon, value, sub, href, action }: {
@@ -209,7 +209,7 @@ function Platforms({ d }: { d: OverviewData }) {
   return (
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Top platforms">
       {d.platforms.map((s, i) => (
-        <div key={s.id} className="panel lift rise grid gap-4 rounded-[18px] p-4" style={vars({ "--d": `${180 + i * 70}ms` })}>
+        <div key={s.id} className="panel lift rise grid gap-4 rounded-xl p-4" style={vars({ "--d": `${180 + i * 70}ms` })}>
           <div className="flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
               <PlatformMark source={s.id} />
@@ -227,7 +227,7 @@ function Platforms({ d }: { d: OverviewData }) {
         </div>
       ))}
       <Link href="/competitors"
-        className={cn("press rise grid place-content-center gap-1 rounded-[18px] border border-dashed p-4 text-center text-[13px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
+        className={cn("press rise grid place-content-center gap-1 rounded-xl border border-dashed p-4 text-center text-[13px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
           d.platforms.length % 2 === 0 && "hidden xl:grid")}
         style={vars({ "--d": "460ms" })}>
         <span className="mx-auto mb-1 flex size-9 items-center justify-center rounded-full border"><Plus className="size-4" aria-hidden /></span>

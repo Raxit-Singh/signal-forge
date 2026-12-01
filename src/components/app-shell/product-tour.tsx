@@ -114,7 +114,7 @@ export function ProductTour({ autoStart }: { autoStart: boolean }) {
         <div aria-hidden className="fixed inset-0 bg-black/55" />
       )}
       <div role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body"
-        className="panel fixed grid gap-3 rounded-2xl bg-surface p-4 shadow-xl transition-[left,top] duration-300 ease-out"
+        className="panel fixed grid gap-3 rounded-xl bg-surface p-4 shadow-xl transition-[left,top] duration-300 ease-out"
         style={cardStyle}>
         <div className="flex items-start justify-between gap-3">
           <h2 id="tour-title" className="text-[15px] font-semibold tracking-[-0.01em]">{current.title}</h2>

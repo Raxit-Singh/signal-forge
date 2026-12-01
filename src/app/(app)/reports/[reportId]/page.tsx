@@ -25,7 +25,7 @@ function Kpi({ label, now, before, cov, i, red = false }: { label: string; now: 
   const c = change(now, before, cov);
   const up = c.pct !== null && c.pct >= 0;
   return (
-    <div className="panel rise grid min-w-0 content-start gap-2 rounded-[18px] p-4 break-inside-avoid" style={{ ["--d" as string]: `${120 + i * 50}ms` }} data-testid="report-kpi">
+    <div className="panel rise grid min-w-0 content-start gap-2 rounded-xl p-4 break-inside-avoid" style={{ ["--d" as string]: `${120 + i * 50}ms` }} data-testid="report-kpi">
       <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
         {red && <span className="size-1.5 rounded-full bg-signal shadow-[var(--signal-glow)]" aria-hidden />}{label}
       </span>
@@ -46,7 +46,7 @@ function Kpi({ label, now, before, cov, i, red = false }: { label: string; now: 
 
 function Panel({ title, sub, children, testId, className = "", d = 0 }: { title: string; sub?: string; children: React.ReactNode; testId?: string; className?: string; d?: number }) {
   return (
-    <section className={`panel rise grid content-start gap-4 rounded-[18px] p-5 break-inside-avoid ${className}`} style={{ ["--d" as string]: `${d}ms` }} data-testid={testId}>
+    <section className={`panel rise grid content-start gap-4 rounded-xl p-5 break-inside-avoid ${className}`} style={{ ["--d" as string]: `${d}ms` }} data-testid={testId}>
       <div className="grid gap-1">
         <h2 className="text-[13px] text-muted-foreground">{title}</h2>
         {sub && <p className="text-[12px] text-muted-foreground/80">{sub}</p>}
@@ -114,7 +114,7 @@ export default async function ReportPage({ params }: { params: Promise<{ reportI
         </div>
       </header>
 
-      <section className="panel rise relative grid gap-3 overflow-hidden rounded-[18px] p-5 sm:p-6 break-inside-avoid" style={{ ["--d" as string]: "60ms" }} data-testid="report-highlights">
+      <section className="panel rise relative grid gap-3 overflow-hidden rounded-xl p-5 sm:p-6 break-inside-avoid" style={{ ["--d" as string]: "60ms" }} data-testid="report-highlights">
         <span className="pointer-events-none absolute -left-20 -top-24 size-56 rounded-full bg-signal/10 blur-3xl print:hidden" aria-hidden />
         <h2 className="relative text-[13px] text-muted-foreground">This week in short</h2>
         <ul className="relative grid gap-2.5">
@@ -189,7 +189,7 @@ export default async function ReportPage({ params }: { params: Promise<{ reportI
         <Panel title="Feedback" sub="Classified posts this week, and the week before." d={480}>
           <ul className="grid grid-cols-3 gap-3">
             {fb.map((f) => (
-              <li key={f.label} className="grid gap-1 rounded-2xl bg-foreground/[0.03] p-3">
+              <li key={f.label} className="grid gap-1 rounded-xl bg-foreground/[0.03] p-3">
                 <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                   {f.red && <span className="size-1.5 rounded-full bg-signal" aria-hidden />}{f.label}
                 </span>
@@ -207,7 +207,7 @@ export default async function ReportPage({ params }: { params: Promise<{ reportI
             {d.issues.map((i) => {
               const hot = i.priority === "critical" || i.priority === "high";
               return (
-                <li key={i.id} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-foreground/[0.03] py-3 pl-4 pr-3 text-[13px]">
+                <li key={i.id} className="relative flex items-center gap-3 overflow-hidden rounded-xl bg-foreground/[0.03] py-3 pl-4 pr-3 text-[13px]">
                   <span className={`absolute inset-y-3 left-0 w-[3px] rounded-r-full ${hot ? "bg-signal" : "bg-foreground/25"}`} aria-hidden />
                   <span className="grid min-w-0 flex-1 gap-1">
                     <Link href={`/insights/${i.id}`} className="truncate font-medium underline-offset-2 hover:underline print:no-underline">{i.title}</Link>

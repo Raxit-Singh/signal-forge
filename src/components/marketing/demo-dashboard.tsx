@@ -385,7 +385,7 @@ function ClaudeScreen() {
           <p className="mt-2 max-w-[640px] text-[14px] text-[#8f8f96]">Your AI assistant can read the feedback and issues for {PRODUCT}, and investigate bugs in your code. Read-only: it can&apos;t change anything in Heardex.</p>
         </div>
         <div className="dd-card dd-in p-6" style={d(5)}>
-          <p className="ml-auto w-fit max-w-[70%] rounded-2xl rounded-br-md bg-[#1f1f23] px-4 py-3 text-[15px]">What are the top complaints about Acme Notes this week?</p>
+          <p className="ml-auto w-fit max-w-[70%] rounded-xl rounded-br-md bg-[#1f1f23] px-4 py-3 text-[15px]">What are the top complaints about Acme Notes this week?</p>
           <div className="dd-in mt-4 flex gap-3" style={d(7)}>
             <span className="grid size-8 flex-none place-items-center rounded-full bg-[#ff3b2f1f]"><HeardexMark className="h-4 w-4 text-[#ff8a80]" /></span>
             <div className="text-[15px] leading-relaxed">

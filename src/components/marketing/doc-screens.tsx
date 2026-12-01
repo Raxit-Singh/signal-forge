@@ -108,7 +108,7 @@ function Overview() {
             <div className="mt-3 flex items-end justify-between"><p><span className="block text-[24px] font-semibold">{n}</span><span className={`text-[12px] ${faint}`}>last 30 days</span></p><Spark pts={[...pts]} /></div>
           </div>
         ))}
-        <div className="grid place-items-center rounded-2xl border border-dashed border-[#2a2a30] text-center text-[13px]">
+        <div className="grid place-items-center rounded-xl border border-dashed border-[#2a2a30] text-center text-[13px]">
           <div><Plus className="mx-auto size-5 text-[#8f8f96]" /><p className="mt-2">Compare with a competitor</p><p className={`text-[11px] ${faint}`}>See who owns the conversation</p></div>
         </div>
       </div>
@@ -239,7 +239,7 @@ function Competitors() {
           <p className={`mt-6 max-w-[440px] text-[15px] leading-relaxed text-[#b4b4ba]`}>Add competitors to see who owns the conversation: share of voice, daily volume and sentiment, measured on the same sources over the same time.</p>
           <span data-spot="add" className="dd-btn mt-6 inline-flex items-center gap-2 px-6 py-3"><Plus className="size-4" />Add competitor</span>
         </div>
-        <div data-spot="comparison" className="grid place-items-center rounded-2xl border border-dashed border-[#2a2a30] text-center">
+        <div data-spot="comparison" className="grid place-items-center rounded-xl border border-dashed border-[#2a2a30] text-center">
           <div><Swords className="mx-auto size-6 text-[#8f8f96]" /><p className="mt-3 text-[15px] font-medium">No comparison yet</p>
             <p className={`mx-auto mt-1 max-w-[420px] text-[13px] ${muted}`}>Add a competitor to compare share of voice, mention volume and sentiment with {P}.</p></div>
         </div>

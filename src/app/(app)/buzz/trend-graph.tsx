@@ -113,7 +113,7 @@ export function TrendGraph(p: Props) {
       </div>
 
       {!hasData ? (
-        <p className="grid min-h-48 place-content-center rounded-2xl border border-dashed p-6 text-center text-[13px] text-muted-foreground" data-testid="trend-graph-empty">
+        <p className="grid min-h-48 place-content-center rounded-xl border border-dashed p-6 text-center text-[13px] text-muted-foreground" data-testid="trend-graph-empty">
           Nothing was monitored for {p.scope.label} in this period, so there is nothing to draw. Unmonitored periods are gaps, never zeros.
         </p>
       ) : (

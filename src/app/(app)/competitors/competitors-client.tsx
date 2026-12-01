@@ -85,7 +85,7 @@ export function AddCompetitorForm({ productId, disabledReason, keywordsLeft, men
         <Field name="keywords" label="Extra keywords" state={state} optional placeholder="acme.io, Acme app" hint="Up to 2, comma-separated. The name is always searched." />
       </div>
       {days > 0 && (
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] p-3.5 text-[13px]">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-foreground/[0.08] bg-foreground/[0.02] p-3.5 text-[13px]">
           <input type="checkbox" name="history" value="30d" className="mt-0.5 size-4 accent-[var(--primary)]" />
           <span className="grid gap-0.5">
             <span className="font-medium">Also fetch the last {days} days</span>
@@ -128,7 +128,7 @@ export function CompetitorControls({ c }: { c: { id: string; name: string; websi
         </form>
         <details className="group">
           <summary className="press flex h-8 cursor-pointer list-none items-center rounded-full px-3 text-[12px] text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">Edit</summary>
-          <form action={save} className="mt-2 grid gap-2 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] p-4">
+          <form action={save} className="mt-2 grid gap-2 rounded-xl border border-foreground/[0.08] bg-foreground/[0.02] p-4">
             <input type="hidden" name="competitorId" value={c.id} />
             <input type="hidden" name="enabled" value={String(c.enabled)} />
             <Field name="name" label="Name" state={saveState} defaultValue={c.name} required maxLength={80} />

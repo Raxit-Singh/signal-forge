@@ -19,7 +19,7 @@
   --muted-foreground: #63636b;
   --border: #e4e4e8;
   --input: #d6d6dc;
-  --ring: #dc2f22;
+  --ring: rgba(11, 11, 12, 0.3);
 
   --primary: #dc2f22;
   --primary-foreground: #ffffff;
@@ -29,7 +29,7 @@
   --signal-soft: rgba(212, 43, 31, 0.1);
   --signal-glow: 0 0 18px rgba(212, 43, 31, 0.28);
   --panel-shadow: 0 1px 2px rgba(11, 11, 12, 0.04), 0 12px 32px -20px rgba(11, 11, 12, 0.18);
-  --card-bg: linear-gradient(180deg, #ffffff, #fbfbfc);
+  --card-bg: #ffffff;
   --app-bg:
     radial-gradient(1100px 620px at 12% -12%, rgba(11, 11, 12, 0.05), transparent 62%),
     radial-gradient(900px 520px at 100% 0%, rgba(212, 43, 31, 0.06), transparent 60%),
@@ -86,7 +86,7 @@
   --muted-foreground: #8f8f96;
   --border: #222226;
   --input: #2c2c31;
-  --ring: #ff3b2f;
+  --ring: rgba(255, 255, 255, 0.35);
 
   --primary: #dc2f22;
   --primary-foreground: #ffffff;
@@ -95,8 +95,9 @@
   --signal: #ff3b2f;
   --signal-soft: rgba(255, 59, 47, 0.16);
   --signal-glow: 0 0 24px rgba(255, 59, 47, 0.55), 0 0 2px rgba(255, 59, 47, 0.9);
-  --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 40px -24px rgba(0, 0, 0, 0.8);
-  --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012) 60%);
+  --panel-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.8);
+  /* Flat and slightly see-through: the background's own light shows through, cards don't paint their own. */
+  --card-bg: rgba(255, 255, 255, 0.03);
   --app-bg:
     radial-gradient(1100px 620px at 12% -12%, rgba(255, 255, 255, 0.1), transparent 62%),
     radial-gradient(900px 520px at 100% 0%, rgba(255, 59, 47, 0.08), transparent 60%),
@@ -205,7 +206,7 @@
     font-feature-settings: "cv11", "ss01";
   }
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 1px solid var(--ring);
     outline-offset: 2px;
   }
   .tabular {

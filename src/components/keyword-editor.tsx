@@ -116,7 +116,7 @@ export function KeywordEditor({
 
       <ul className="grid gap-2" aria-label="Keywords">
         {aliases.length === 0 && (
-          <li className="rounded-2xl border border-dashed p-5 text-center text-[13px] text-muted-foreground">No keywords yet. Add at least one below.</li>
+          <li className="rounded-xl border border-dashed p-5 text-center text-[13px] text-muted-foreground">No keywords yet. Add at least one below.</li>
         )}
         {aliases.map((a, i) => {
           const needsContext = a.isAmbiguous && a.contextTerms.length === 0;
@@ -127,7 +127,7 @@ export function KeywordEditor({
           const words = typed[a.term] ?? { context: joinTerms(a.contextTerms), skip: joinTerms(a.negativeTerms) };
           const offered = contextSuggestions.filter((w) => w.toLowerCase() !== a.term.toLowerCase() && !a.contextTerms.some((c) => c.toLowerCase() === w.toLowerCase()));
           return (
-            <li key={a.term} className={cn("grid gap-3 rounded-2xl border p-3.5 transition-colors",
+            <li key={a.term} className={cn("grid gap-3 rounded-xl border p-3.5 transition-colors",
               a.enabled ? "border-foreground/[0.12] bg-foreground/[0.04]" : "border-foreground/[0.06] bg-transparent")}>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex min-w-0 items-center gap-2">

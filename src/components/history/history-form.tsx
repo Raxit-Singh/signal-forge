@@ -59,7 +59,7 @@ export function HistoryForm(p: HistoryFormProps) {
               <label
                 key={o.mode}
                 className={cn(
-                  "press flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-foreground/[0.08] px-4 py-2.5 text-[14px] transition-colors hover:border-foreground/20",
+                  "press flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-foreground/[0.08] px-4 py-2.5 text-[14px] transition-colors hover:border-foreground/20",
                   mode === o.mode && "border-foreground/35 bg-foreground/[0.06] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]",
                   tooFar && "cursor-not-allowed opacity-50 hover:border-foreground/[0.08]",
                 )}
@@ -93,7 +93,7 @@ export function HistoryForm(p: HistoryFormProps) {
         </div>
       )}
 
-      <div className="rounded-2xl border border-foreground/[0.08] bg-foreground/[0.03] px-4 py-3 text-[13px]" aria-live="polite" data-testid="history-range">
+      <div className="rounded-xl border border-foreground/[0.08] bg-foreground/[0.03] px-4 py-3 text-[13px]" aria-live="polite" data-testid="history-range">
         {range.ok ? (
           <p>
             <History className="mr-1 inline size-4 align-text-bottom text-muted-foreground" aria-hidden />
@@ -109,7 +109,7 @@ export function HistoryForm(p: HistoryFormProps) {
       {p.broad.length > 0 && warnings.length === 0 && (
         <ul className="grid gap-1.5" aria-label="Keyword warnings">
           {p.broad.map((b) => (
-            <li key={b.term} className="flex gap-2 rounded-2xl border border-warning/40 bg-warning/8 px-4 py-2.5 text-xs">
+            <li key={b.term} className="flex gap-2 rounded-xl border border-warning/40 bg-warning/8 px-4 py-2.5 text-xs">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
               <span>{b.message}{b.suggestion ? ` ${b.suggestion}` : ""}</span>
             </li>
@@ -118,7 +118,7 @@ export function HistoryForm(p: HistoryFormProps) {
       )}
       {warnings.map((w) => (
         <p key={w.message} role={w.level === "warning" ? "alert" : undefined}
-          className={cn("flex gap-2 rounded-2xl border px-4 py-2.5 text-[13px]", w.level === "warning" ? "border-warning/40 bg-warning/8" : "border-foreground/[0.08] bg-foreground/[0.03]")}>
+          className={cn("flex gap-2 rounded-xl border px-4 py-2.5 text-[13px]", w.level === "warning" ? "border-warning/40 bg-warning/8" : "border-foreground/[0.08] bg-foreground/[0.03]")}>
           {w.level === "warning" ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> : <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />}
           <span>{w.message}</span>
         </p>

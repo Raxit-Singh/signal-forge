@@ -5,8 +5,8 @@ export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "h-10 w-full min-w-0 rounded-xl border border-foreground/[0.1] bg-foreground/[0.03] px-3.5 text-base outline-none transition-colors sm:text-sm",
-        "placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25",
+        "h-10 w-full min-w-0 rounded-lg border border-foreground/[0.1] bg-foreground/[0.03] px-3.5 text-base outline-none transition-colors sm:text-sm",
+        "placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-foreground/30",
         "disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-negative aria-invalid:ring-negative/20",
         className,
       )}
@@ -19,8 +19,8 @@ export function Textarea({ className, ...props }: React.ComponentProps<"textarea
   return (
     <textarea
       className={cn(
-        "min-h-20 w-full rounded-xl border border-foreground/[0.1] bg-foreground/[0.03] px-3.5 py-2.5 text-base outline-none transition-colors sm:text-sm",
-        "placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25",
+        "min-h-20 w-full rounded-lg border border-foreground/[0.1] bg-foreground/[0.03] px-3.5 py-2.5 text-base outline-none transition-colors sm:text-sm",
+        "placeholder:text-muted-foreground/70 hover:border-foreground/20 focus-visible:border-foreground/30",
         "aria-invalid:border-negative",
         className,
       )}
@@ -34,7 +34,7 @@ export function Label({ className, ...props }: React.ComponentProps<"label">) {
 }
 
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("panel rounded-[18px]", className)} {...props} />;
+  return <div className={cn("panel rounded-xl", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {

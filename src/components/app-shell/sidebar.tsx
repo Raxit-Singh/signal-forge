@@ -162,7 +162,7 @@ export function WorkspaceSwitcher({ current, workspaces }: { current: ShellWorks
 function PlanCard({ plan }: { plan: ShellPlan }) {
   const share = plan.allowance > 0 ? Math.min(1, plan.used / plan.allowance) : 0;
   return (
-    <Link href="/settings/billing" className="press panel grid gap-2 rounded-2xl p-3.5 transition-colors">
+    <Link href="/settings/billing" className="press panel grid gap-2 rounded-xl p-3.5 transition-colors">
       <span className="flex items-center justify-between gap-2 text-[13px] font-medium">
         <span className="flex items-center gap-2">{plan.upgrade && <Zap className="size-3.5 text-signal" aria-hidden />}{plan.upgrade ? "Upgrade plan" : `${plan.name} plan`}</span>
         <span className="text-[11px] font-normal tabular-nums text-muted-foreground">{Math.round(share * 100)}%</span>

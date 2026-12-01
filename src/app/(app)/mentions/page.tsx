@@ -335,7 +335,7 @@ export default async function MentionsPage({ searchParams }: { searchParams: Pro
 
 /** Mentions per day as capsules; the negative share of each day fills from the bottom in red. */
 function DailyBars({ bars }: { bars: Array<{ label: string; all: number; negative: number }> }) {
-  if (bars.length === 0) return <div style={{ height: 170 }} className="grid place-content-center rounded-2xl border border-dashed text-[13px] text-muted-foreground">No mentions in this period yet.</div>;
+  if (bars.length === 0) return <div style={{ height: 170 }} className="grid place-content-center rounded-xl border border-dashed text-[13px] text-muted-foreground">No mentions in this period yet.</div>;
   const max = Math.max(1, ...bars.map((b) => b.all));
   const peak = bars.reduce((p, b, i) => (b.all > bars[p]!.all ? i : p), 0);
   return (
@@ -367,7 +367,7 @@ function DailyBars({ bars }: { bars: Array<{ label: string; all: number; negativ
 function PlatformCard({ i, id, name, value, share, href, active }: { i: number; id: string | null; name: string; value: number; share: number; href: string; active: boolean }) {
   return (
     <Link href={href} scroll={false} aria-current={active ? "true" : undefined}
-      className={cn("panel lift press rise grid gap-3 rounded-[18px] p-4", active && "border-foreground/30 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_14%,transparent)]")}
+      className={cn("panel lift press rise grid gap-3 rounded-xl p-4", active && "border-foreground/30 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_14%,transparent)]")}
       style={{ ["--d" as string]: `${180 + i * 60}ms` }}>
       <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
         {id ? <PlatformMark source={id} /> : (
@@ -448,7 +448,7 @@ function MentionItem({ i, m, canEdit, at }: { i: number; m: MentionRow; canEdit:
   const tone = m.ai_model && m.sentiment && m.sentiment !== "uncertain" ? m.sentiment : null;
 
   return (
-    <li className={cn("panel lift rise relative flex flex-col gap-3 overflow-hidden rounded-[18px] p-4 sm:p-5", neg && "border-signal/25")}
+    <li className={cn("panel lift rise relative flex flex-col gap-3 overflow-hidden rounded-xl p-4 sm:p-5", neg && "border-signal/25")}
       style={{ ["--d" as string]: `${240 + Math.min(i, 10) * 40}ms` }}>
       {neg && <span className="pointer-events-none absolute -left-16 -top-16 size-40 rounded-full bg-signal/20 blur-3xl" aria-hidden />}
       {neg && <span className="absolute inset-y-5 left-0 w-[3px] rounded-r-full bg-signal shadow-[var(--signal-glow)]" aria-hidden />}

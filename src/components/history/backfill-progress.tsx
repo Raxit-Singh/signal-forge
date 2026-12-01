@@ -53,7 +53,7 @@ export function BackfillProgress({ status, allowanceRemaining, renewsOn }: { sta
         {status.platforms.map((p) => {
           const s = STATE[p.status];
           return (
-            <li key={p.platform} className="grid gap-1 rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] p-3.5">
+            <li key={p.platform} className="grid gap-1 rounded-xl border border-foreground/[0.08] bg-foreground/[0.02] p-3.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <PlatformMark source={p.platform} size={30} />
                 <span className="font-medium">{p.name.replace(/ \/ Stack Exchange$/, "")}</span>

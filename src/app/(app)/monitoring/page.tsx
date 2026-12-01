@@ -163,7 +163,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
         </section>
 
         {stoppedAt && (
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-warning/40 bg-warning/5 p-4 text-[13px]" role="status" data-testid="scan-stopped">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-warning/40 bg-warning/5 p-4 text-[13px]" role="status" data-testid="scan-stopped">
             <Pause className="size-4 text-warning" aria-hidden />
             <span><span className="font-medium">Scanning is stopped</span> since {at(stoppedAt)}. No platform is searched for {product.name} or its competitors; collected data is kept.
               {!canEdit && " A workspace admin can resume it."}</span>
@@ -171,7 +171,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
         )}
 
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-12">
-          <section className="panel rise grid min-w-0 content-start gap-4 rounded-[18px] p-5 xl:col-span-7" style={{ ["--d" as string]: "200ms" }}>
+          <section className="panel rise grid min-w-0 content-start gap-4 rounded-xl p-5 xl:col-span-7" style={{ ["--d" as string]: "200ms" }}>
             <div className="grid gap-1">
               <h2 className="text-[13px] text-muted-foreground">Keyword performance</h2>
               <p className="text-[12px] text-muted-foreground/80">
@@ -182,7 +182,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
               <p className="text-[13px] text-muted-foreground">No keywords yet. Add them in <Link href="/settings/products" className="underline">product settings</Link>.</p>
             ) : <KeywordList rows={k.keywords} colorOf={colorOf} />}
           </section>
-          <section className="panel rise grid min-w-0 content-start gap-4 rounded-[18px] p-5 xl:col-span-5" style={{ ["--d" as string]: "260ms" }}>
+          <section className="panel rise grid min-w-0 content-start gap-4 rounded-xl p-5 xl:col-span-5" style={{ ["--d" as string]: "260ms" }}>
             <div className="grid gap-1">
               <h2 className="text-[13px] text-muted-foreground">Where mentions come from</h2>
               <p className="text-[12px] text-muted-foreground/80">Unique relevant mentions by platform, {periodLabel}.</p>
@@ -191,7 +191,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
           </section>
         </div>
 
-        <section className="panel rise grid content-start gap-4 rounded-[18px] p-5" style={{ ["--d" as string]: "320ms" }}>
+        <section className="panel rise grid content-start gap-4 rounded-xl p-5" style={{ ["--d" as string]: "320ms" }}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="grid gap-1">
               <h2 className="text-[13px] text-muted-foreground">Scan schedule</h2>
@@ -202,7 +202,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
           <ScanTimeline rows={k.platforms} now={now} stopped={Boolean(stoppedAt)} at={at} />
         </section>
 
-        <section className="panel rise grid content-start gap-4 rounded-[18px] p-5" style={{ ["--d" as string]: "380ms" }}>
+        <section className="panel rise grid content-start gap-4 rounded-xl p-5" style={{ ["--d" as string]: "380ms" }}>
           <div className="grid gap-1">
             <h2 className="text-[13px] text-muted-foreground">Overall platform performance</h2>
             <p className="max-w-[90ch] text-[12px] text-muted-foreground/80">
@@ -218,7 +218,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
         </section>
 
         {/* How checking works: shown as part of the page, in three steps instead of a paragraph. */}
-        <section className="panel rise grid gap-6 rounded-[18px] p-5 sm:p-6" id="advanced" style={{ ["--d" as string]: "420ms" }}>
+        <section className="panel rise grid gap-6 rounded-xl p-5 sm:p-6" id="advanced" style={{ ["--d" as string]: "420ms" }}>
           <div className="grid gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="grid gap-1">
@@ -236,7 +236,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
                 { n: "2", title: "Busy → more often", text: "Intervals shorten at once when activity rises; they lengthen only slowly, to avoid noise." },
                 { n: "3", title: "Quiet → still daily", text: "Quiet searches are checked at least once a day, so nothing new is missed." },
               ].map((x) => (
-                <li key={x.n} className="grid content-start gap-1.5 rounded-2xl bg-foreground/[0.03] p-4">
+                <li key={x.n} className="grid content-start gap-1.5 rounded-xl bg-foreground/[0.03] p-4">
                   <span className="flex items-center gap-2 text-[13px] font-medium">
                     <span className="flex size-6 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">{x.n}</span>{x.title}
                   </span>
@@ -288,7 +288,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
 
         {/* Historical search: offered once (skipped during onboarding); shown while it runs, gone after. */}
         {(historyForm && !backfill) || backfillActive ? (
-          <section id="history" className="panel rise grid content-start gap-4 rounded-[18px] p-5" style={{ ["--d" as string]: "440ms" }}>
+          <section id="history" className="panel rise grid content-start gap-4 rounded-xl p-5" style={{ ["--d" as string]: "440ms" }}>
             <div className="grid gap-1">
               <h2 className="text-[15px] font-medium">{backfillActive ? "Historical search in progress" : "Search the past too"}</h2>
               <p className="max-w-[80ch] text-[12px] text-muted-foreground">
@@ -315,7 +315,7 @@ const KIND_LABEL: Record<string, string> = {
 
 function KeywordCoverageList({ rows }: { rows: KeywordCoverageRow[] }) {
   return (
-    <ul className="divide-y divide-foreground/[0.06] overflow-hidden rounded-2xl border border-foreground/[0.08]" aria-label="Keyword coverage">
+    <ul className="divide-y divide-foreground/[0.06] overflow-hidden rounded-xl border border-foreground/[0.08]" aria-label="Keyword coverage">
       {rows.map((k) => {
         const searched = k.platforms.filter((p) => p.intervalMinutes !== null);
         const intervals = searched.map((p) => p.intervalMinutes!);
@@ -464,7 +464,7 @@ function ScanTimeline({ rows, now, stopped, at }: { rows: KeywordRankings["platf
 
 function Stat({ label, value, hint, i = 0, warn = false, className = "" }: { label: string; value: React.ReactNode; hint?: string; i?: number; warn?: boolean; className?: string }) {
   return (
-    <div className={`panel rise grid min-w-0 content-start gap-1.5 rounded-[18px] p-4 ${className}`} style={{ ["--d" as string]: `${160 + i * 50}ms` }}>
+    <div className={`panel rise grid min-w-0 content-start gap-1.5 rounded-xl p-4 ${className}`} style={{ ["--d" as string]: `${160 + i * 50}ms` }}>
       <span className="text-[12px] text-muted-foreground">{label}</span>
       <span className={`text-[24px] font-semibold leading-none tracking-[-0.03em] tabular ${warn ? "text-warning" : ""}`}>{value}</span>
       {hint && <span className="truncate text-[12px] text-muted-foreground/80">{hint}</span>}
@@ -493,7 +493,7 @@ function ShareBar({ pct, color }: { pct: number | null; color?: string }) {
 
 function KeywordList({ rows, colorOf }: { rows: KeywordPerformance[]; colorOf: Map<string, string> }) {
   return (
-    <ul className="divide-y divide-foreground/[0.06] overflow-hidden rounded-2xl border border-foreground/[0.08]" aria-label="Keyword performance">
+    <ul className="divide-y divide-foreground/[0.06] overflow-hidden rounded-xl border border-foreground/[0.08]" aria-label="Keyword performance">
       {rows.map((kw) => {
         const scanned = kw.platforms.filter((p) => p.mentions !== null && p.mentions > 0);
         const distribution = scanned.slice(0, 3).map((p) => `${p.name} ${p.sharePct}%`).join(" · ") + (scanned.length > 3 ? ` · +${scanned.length - 3} more` : "");
@@ -581,7 +581,7 @@ function PlatformTable({ rows, now, stopped, at, colorOf }: { rows: KeywordRanki
       </table>
       <ul className="grid gap-2 md:hidden" aria-label="Overall platform performance">
         {rows.map((r) => (
-          <li key={r.id} className="grid gap-1.5 rounded-2xl border border-foreground/[0.08] p-3.5 text-[13px]">
+          <li key={r.id} className="grid gap-1.5 rounded-xl border border-foreground/[0.08] p-3.5 text-[13px]">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium"><span className="mr-1.5 tabular text-muted-foreground">{r.rank ?? "–"}</span>{r.name}</span>
             </div>

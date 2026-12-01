@@ -77,7 +77,7 @@ export default async function ReportsPage() {
             </p>
           </div>
           {canGenerate && (
-            <div className="panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-[13px]">
+            <div className="panel flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[13px]">
               <span className="text-muted-foreground">Need numbers now?</span>
               <ActionForm action={generateReportNowAction} fields={{ productId: product.id }} label="Report for the last 7 days" pendingLabel="Generating…" variant="default" />
             </div>
@@ -85,7 +85,7 @@ export default async function ReportsPage() {
         </div>
 
         {ld && latest ? (
-          <Link href={`/reports/${latest.id}`} className="panel lift press rise grid gap-5 rounded-[18px] p-5 sm:p-6" style={{ ["--d" as string]: "120ms" }}>
+          <Link href={`/reports/${latest.id}`} className="panel lift press rise grid gap-5 rounded-xl p-5 sm:p-6" style={{ ["--d" as string]: "120ms" }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[13px] text-muted-foreground">Latest report · {ld.period.label}</span>
               <span className="flex items-center gap-1 text-[13px]">Open<ArrowRight className="size-3.5" aria-hidden /></span>
@@ -105,7 +105,7 @@ export default async function ReportsPage() {
             )}
           </Link>
         ) : (
-          <div className="rise grid place-content-center rounded-[18px] border border-dashed p-8 text-center" style={{ ["--d" as string]: "120ms" }}>
+          <div className="rise grid place-content-center rounded-xl border border-dashed p-8 text-center" style={{ ["--d" as string]: "120ms" }}>
             <FileText className="mx-auto mb-3 size-6 text-muted-foreground" aria-hidden />
             <p className="text-[15px] font-medium">No reports yet</p>
             <p className="mt-1 max-w-[42ch] text-[13px] text-muted-foreground">
@@ -121,7 +121,7 @@ export default async function ReportsPage() {
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="Reports" data-testid="reports">
             {reports.map((r, i) => (
               <li key={r.id}>
-                <Link href={`/reports/${r.id}`} className="panel lift press rise grid h-full gap-4 rounded-[18px] p-5" style={{ ["--d" as string]: `${200 + Math.min(i, 9) * 40}ms` }}>
+                <Link href={`/reports/${r.id}`} className="panel lift press rise grid h-full gap-4 rounded-xl p-5" style={{ ["--d" as string]: `${200 + Math.min(i, 9) * 40}ms` }}>
                   <div className="flex items-start justify-between gap-3">
                     <span className="grid gap-1">
                       <span className="text-[15px] font-medium">{r.data?.period.label ?? `${r.period_start.slice(0, 10)} – ${r.period_end.slice(0, 10)}`}</span>

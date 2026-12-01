@@ -37,7 +37,7 @@ const PRIORITY_INK: Record<string, string> = {
 
 function Panel({ d, title, sub, children, className, action }: { d: number; title: string; sub?: React.ReactNode; children: React.ReactNode; className?: string; action?: React.ReactNode }) {
   return (
-    <section className={`panel rise grid h-full content-start gap-4 rounded-[18px] p-5 ${className ?? ""}`} style={{ ["--d" as string]: `${d}ms` }}>
+    <section className={`panel rise grid h-full content-start gap-4 rounded-xl p-5 ${className ?? ""}`} style={{ ["--d" as string]: `${d}ms` }}>
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-1">
           <h2 className="text-[13px] font-normal text-muted-foreground">{title}</h2>
@@ -185,7 +185,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
               <Bug className="size-4" aria-hidden />Bug reports
             </Link>
           </div>
-          <div className="panel flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 text-[13px]" data-testid="classification-status">
+          <div className="panel flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3 text-[13px]" data-testid="classification-status">
             <span className="flex items-center gap-2">
               <span className={`size-2 rounded-full ${ai.ok ? (ai.kind === "test" ? "bg-warning" : "bg-positive") : "bg-muted-foreground"}`} aria-hidden />
               {ai.ok ? (ai.kind === "test" ? "Test classifier (not AI)" : "Heardex Intelligence on") : "Heardex Intelligence off"}
@@ -202,7 +202,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
           <div className="flex justify-end"><Periods value={range.custom ? "custom" : range.key} /></div>
           {days.length > 0
             ? <FeedbackTrendChart days={days as FeedbackDay[]} />
-            : <p className="grid h-[170px] place-content-center rounded-2xl border border-dashed text-[13px] text-muted-foreground">Nothing classified in this period yet.</p>}
+            : <p className="grid h-[170px] place-content-center rounded-xl border border-dashed text-[13px] text-muted-foreground">Nothing classified in this period yet.</p>}
         </div>
       </section>
 
@@ -212,7 +212,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           {kpis.map((k, i) => (
             <Link key={k.label} href={k.href} aria-label={`${k.label}: ${k.value} ${k.unit}. ${k.cta.replace(/ [↓→]$/, "")}`}
-              className="panel lift press rise grid gap-3 rounded-[18px] p-4" style={{ ["--d" as string]: `${180 + i * 60}ms` }} data-testid="feedback-kpi">
+              className="panel lift press rise grid gap-3 rounded-xl p-4" style={{ ["--d" as string]: `${180 + i * 60}ms` }} data-testid="feedback-kpi">
               <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
                 {k.red && <span className="size-1.5 rounded-full bg-signal shadow-[var(--signal-glow)]" aria-hidden />}{k.label}
               </span>
@@ -374,7 +374,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
               const hot = c.suggested_priority === "critical" || c.suggested_priority === "high";
               return (
                 <li key={c.id} id={`issue-${c.id}`} className="scroll-mt-20">
-                  <article className={`panel rise relative grid gap-4 overflow-hidden rounded-[18px] p-5 text-[13px] sm:p-6 ${hot ? "border-signal/25" : ""}`}
+                  <article className={`panel rise relative grid gap-4 overflow-hidden rounded-xl p-5 text-[13px] sm:p-6 ${hot ? "border-signal/25" : ""}`}
                     style={{ ["--d" as string]: `${Math.min(i, 8) * 50}ms` }} data-testid="feedback-issue">
                     {hot && <span className="pointer-events-none absolute -left-20 -top-20 size-48 rounded-full bg-signal/15 blur-3xl" aria-hidden />}
                     {c.suggested_priority && <span className="absolute inset-y-6 left-0 w-[3px] rounded-r-full" style={{ background: PRIORITY_INK[c.suggested_priority], boxShadow: hot ? "var(--signal-glow)" : undefined }} aria-hidden />}

@@ -116,7 +116,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
               {anyVoice && (
                 <div className="flex h-[96px] items-end gap-2" aria-hidden>
                   {d.voice.filter((v) => (v.share ?? 0) > 0).map((v, i) => (
-                    <div key={v.id} className="grow-y relative grid h-full min-w-0 content-end rounded-2xl p-3"
+                    <div key={v.id} className="grow-y relative grid h-full min-w-0 content-end rounded-xl p-3"
                       style={{ flex: Math.max(v.share ?? 0, 0.06), ["--d" as string]: `${300 + i * 100}ms`,
                         background: v.isProduct ? "linear-gradient(180deg, color-mix(in oklab, var(--signal) 80%, white), var(--signal))" : `repeating-linear-gradient(90deg, ${colorOf.get(v.id)} 0 5px, transparent 5px 10px)`,
                         boxShadow: v.isProduct ? "0 10px 40px -10px color-mix(in oklab, var(--signal) 70%, transparent)" : undefined }}>
@@ -153,7 +153,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
               )}
             </section>
           ) : (
-            <div className="rise grid place-content-center rounded-[18px] border border-dashed p-8 text-center" style={{ ["--d" as string]: "120ms" }}>
+            <div className="rise grid place-content-center rounded-xl border border-dashed p-8 text-center" style={{ ["--d" as string]: "120ms" }}>
               <Swords className="mx-auto mb-3 size-6 text-muted-foreground" aria-hidden />
               <p className="text-[15px] font-medium">
                 {active.length === 0 ? "No comparison yet" : d.window.empty ? "Nothing to compare in this period" : "No source is monitored for all of them"}
@@ -171,7 +171,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
 
         {comparable && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-12">
-            <section className="panel rise grid content-start gap-4 rounded-[18px] p-5 xl:col-span-8" style={{ ["--d" as string]: "240ms" }}>
+            <section className="panel rise grid content-start gap-4 rounded-xl p-5 xl:col-span-8" style={{ ["--d" as string]: "240ms" }}>
               <div className="grid gap-1">
                 <h2 className="text-[13px] text-muted-foreground">Mention volume</h2>
                 <p className="text-[12px] text-muted-foreground/80">Relevant mentions per day on the compared sources.</p>
@@ -179,7 +179,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
               <VolumeChart rows={d.daily} entities={d.entities.map((e) => ({ id: e.id, name: e.name, color: e.id === product.id ? "var(--signal)" : colorOf.get(e.id)!, you: e.id === product.id }))} />
             </section>
 
-            <section className="panel rise grid content-start gap-4 rounded-[18px] p-5 xl:col-span-4" style={{ ["--d" as string]: "300ms" }}>
+            <section className="panel rise grid content-start gap-4 rounded-xl p-5 xl:col-span-4" style={{ ["--d" as string]: "300ms" }}>
               <div className="grid gap-1">
                 <h2 className="text-[13px] text-muted-foreground">Sentiment</h2>
                 <p className="text-[12px] text-muted-foreground/80">
@@ -241,7 +241,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
           {d.competitors.length > 0 && (
             <ul className="grid gap-3 lg:grid-cols-2" aria-label="Competitors">
               {d.competitors.map((c, i) => (
-                <li key={c.id} className="panel rise grid content-between gap-4 rounded-[18px] p-5 text-[13px]" style={{ ["--d" as string]: `${360 + i * 50}ms` }} data-testid="competitor">
+                <li key={c.id} className="panel rise grid content-between gap-4 rounded-xl p-5 text-[13px]" style={{ ["--d" as string]: `${360 + i * 50}ms` }} data-testid="competitor">
                   <div className="flex items-start gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold text-background"
                       style={{ background: c.enabled && c.trackingProductId ? colorOf.get(c.trackingProductId) : "color-mix(in oklab, var(--foreground) 35%, transparent)" }} aria-hidden>
@@ -264,7 +264,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
             </ul>
           )}
           {canManage && limit === 0 ? (
-            <div className="panel grid gap-1.5 rounded-[18px] p-5 text-[13px]" data-testid="competitors-not-included">
+            <div className="panel grid gap-1.5 rounded-xl p-5 text-[13px]" data-testid="competitors-not-included">
               <p className="text-[15px] font-medium">Not included in your {plan.name} plan</p>
               <p className="text-muted-foreground">
                 {(planRows ?? []).length > 0
@@ -274,7 +274,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
               </p>
             </div>
           ) : canManage ? (
-            <div id="add-competitor" className="panel scroll-mt-20 rounded-[18px] p-5">
+            <div id="add-competitor" className="panel scroll-mt-20 rounded-xl p-5">
               <AddCompetitorForm productId={product.id} disabledReason={addBlocked} keywordsLeft={limit > 0 ? keywordsLeft : null}
                 mentionsLeft={usage?.mentionsRemaining ?? null} historyDays={plan.historyDays} />
             </div>

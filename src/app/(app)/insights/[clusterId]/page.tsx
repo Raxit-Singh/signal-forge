@@ -97,7 +97,7 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
           <span className="text-[13px] text-muted-foreground">{(c.unique_reporters ?? c.report_count) === 1 ? "person" : "people"} reported this</span>
         </div>
       </header>
-      {ev && <div className="panel rounded-[18px] px-5 py-4"><PriorityEvidence ev={ev} testLabels={testLabels} open /></div>}
+      {ev && <div className="panel rounded-xl px-5 py-4"><PriorityEvidence ev={ev} testLabels={testLabels} open /></div>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card className="h-fit">

@@ -45,7 +45,7 @@ export default async function OnboardingIndex() {
         <h2 className="text-[13px] text-muted-foreground">Next, four short steps</h2>
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {AHEAD.map((a, i) => (
-            <li key={a.title} className="panel rise grid gap-3 rounded-[18px] p-4" style={{ ["--d" as string]: `${160 + i * 60}ms` }}>
+            <li key={a.title} className="panel rise grid gap-3 rounded-xl p-4" style={{ ["--d" as string]: `${160 + i * 60}ms` }}>
               <span className="flex items-center justify-between">
                 <span className="flex size-8 items-center justify-center rounded-full border bg-foreground/[0.04]"><a.icon className="size-4" aria-hidden /></span>
                 <span className="text-[12px] tabular-nums text-muted-foreground/70">0{i + 1}</span>

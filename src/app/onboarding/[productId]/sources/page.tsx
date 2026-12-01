@@ -19,7 +19,7 @@ export default async function SourcesStep({ params }: { params: Promise<{ produc
       <div className="grid gap-6">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Platforms">
           {sources.map((s, i) => (
-            <li key={s.id} className="panel lift rise flex items-center gap-2.5 rounded-[18px] p-3 text-[13px] font-medium leading-tight sm:gap-3 sm:p-3.5 sm:text-[14px]"
+            <li key={s.id} className="panel lift rise flex items-center gap-2.5 rounded-xl p-3 text-[13px] font-medium leading-tight sm:gap-3 sm:p-3.5 sm:text-[14px]"
               style={{ ["--d" as string]: `${120 + Math.min(i, 12) * 35}ms` }}>
               <PlatformMark source={s.id} size={34} />
               <span className="line-clamp-2 min-w-0 break-words">{s.name.replace(/ \/ Stack Exchange$/, "")}</span>

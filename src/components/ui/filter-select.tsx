@@ -27,7 +27,7 @@ export function FilterSelect({ label, value, options, onChange, className }: {
       </DM.Trigger>
       <DM.Portal>
         <DM.Content align="start" sideOffset={8} collisionPadding={12}
-          className="menu-surface z-50 max-h-[min(360px,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-2xl border bg-surface/95 p-1.5 shadow-[0_24px_48px_-16px_rgba(0,0,0,0.55)] backdrop-blur-md">
+          className="menu-surface z-50 max-h-[min(360px,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-xl border bg-surface/95 p-1.5 shadow-[0_24px_48px_-16px_rgba(0,0,0,0.55)] backdrop-blur-md">
           <DM.Label className="px-2.5 pb-1 pt-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80">{label}</DM.Label>
           <DM.RadioGroup value={value} onValueChange={onChange}>
             {options.map((o, i) => (
