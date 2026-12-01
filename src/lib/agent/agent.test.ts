@@ -78,8 +78,8 @@ test("PKCE S256 (RFC 7636 test vector) and token hashing", () => {
 
 test("scopes: default read+agent; unknown scopes refused; offline_access ignored", () => {
   assert.deepEqual(parseScopes(undefined), [SCOPES.read, SCOPES.agent]);
-  assert.deepEqual(parseScopes("signalforge:read offline_access"), [SCOPES.read]);
-  assert.equal(parseScopes("signalforge:read admin:all"), null);
+  assert.deepEqual(parseScopes("heardex:read offline_access"), [SCOPES.read]);
+  assert.equal(parseScopes("heardex:read admin:all"), null);
 });
 
 test("dynamic client registration: public clients with Claude callbacks only", () => {

@@ -41,6 +41,13 @@ function contentSecurityPolicy(nonce: string): string {
 }
 
 export async function proxy(request: NextRequest) {
+  // The production deployment's old *.vercel.app address sends visitors to heardex.com (previews keep their own).
+  const host = request.headers.get("host") ?? "";
+  if (process.env.VERCEL_ENV === "production" && host.endsWith(".vercel.app")) {
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, "https://www.heardex.com");
+    return NextResponse.redirect(url, 308);
+  }
+
   // Classify the decoded path, as the router resolves it: /%6Fnboarding must count as /onboarding.
   let path: string;
   try {

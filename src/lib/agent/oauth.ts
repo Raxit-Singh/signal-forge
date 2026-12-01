@@ -14,8 +14,8 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 export const SCOPES = {
-  read: "signalforge:read",
-  agent: "signalforge:agent",
+  read: "heardex:read",
+  agent: "heardex:agent",
 } as const;
 export const ALL_SCOPES = [SCOPES.read, SCOPES.agent] as const;
 export const ACCESS_TTL_SECONDS = 3600;

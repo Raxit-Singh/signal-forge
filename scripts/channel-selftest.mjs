@@ -39,7 +39,7 @@ const http = createServer(async (req, res) => {
   if (auth !== `Bearer ${access}`) return void res.writeHead(401).end();
   if (req.url === "/api/agent/queue") return void res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ tasks: queue }));
   if (req.url === "/api/mcp") {
-    const server = new McpServer({ name: "fake-signalforge", version: "1" });
+    const server = new McpServer({ name: "fake-heardex", version: "1" });
     server.registerTool("get_agent_task", { description: "fake", inputSchema: { task_id: z.string() } }, async ({ task_id }) => {
       calls.push(task_id);
       return { content: [{ type: "text", text: `task ${task_id}` }] };

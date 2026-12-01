@@ -75,7 +75,7 @@ async function connectClaude(page: Page) {
   await page.route(`${CALLBACK}**`, (r) => { redirected = r.request().url(); return r.fulfill({ status: 200, body: "ok" }); });
   const q = new URLSearchParams({
     response_type: "code", client_id: client.client_id, redirect_uri: CALLBACK, code_challenge: challenge, code_challenge_method: "S256",
-    state, scope: "signalforge:read signalforge:agent", resource: `${BASE}/api/mcp`,
+    state, scope: "heardex:read heardex:agent", resource: `${BASE}/api/mcp`,
   });
   await page.goto(`/oauth/authorize?${q}`);
   await expect(page.getByRole("heading", { name: "Connect Claude (e2e) to Heardex" })).toBeVisible();

@@ -226,7 +226,7 @@ export function stageInstructions(stage: TaskStage, repo: string | null, product
 export const LOCAL_REPOSITORY = "local:claude_code";
 
 /** OAuth client name the Heardex channel registers with (it identifies channel connections). */
-export const CHANNEL_CLIENT_NAME = "SignalForge channel (Claude Code)";
+export const CHANNEL_CLIENT_NAME = "Heardex channel (Claude Code)";
 /** The channel polls every few seconds; a connection used within this window is "listening". */
 export const CHANNEL_LISTENING_MS = 3 * 60_000;
 export const channelListening = (lastUsedAt: string | null, now = Date.now()) =>
