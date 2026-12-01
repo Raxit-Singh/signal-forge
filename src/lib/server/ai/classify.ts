@@ -218,18 +218,11 @@ async function bumpAttempts(admin: SupabaseClient, rows: Row[]) {
   }).eq("id", m.id)));
 }
 
-/** Products with mentions waiting for classification, in workspaces whose AI can run. */
+/** Products with mentions waiting for classification, in workspaces whose AI can run (newest waiting first). */
 export async function productsAwaitingClassification(admin: SupabaseClient, limit = 50): Promise<Array<{ productId: string; workspaceId: string }>> {
-  const { data } = await admin
-    .from("mentions")
-    .select("product_id, workspace_id")
-    .eq("processing_status", "filtered")
-    .eq("dedup_kind", "original")
-    .in("relevance_status", ["relevant", "pending", "user_relevant"])
-    .lt("ai_attempts", MAX_ATTEMPTS)
-    .order("discovered_at", { ascending: false })
-    .limit(2000);
-  const seen = new Map<string, string>();
-  for (const r of data ?? []) if (!seen.has(r.product_id as string)) seen.set(r.product_id as string, r.workspace_id as string);
-  return [...seen.entries()].slice(0, limit).map(([productId, workspaceId]) => ({ productId, workspaceId }));
+  // One indexed probe per product (svc_products_awaiting_classification), instead of sorting every waiting mention.
+  // Its conditions mirror classifyProductLocked's query, with MAX_ATTEMPTS = 3.
+  const { data, error } = await admin.rpc("svc_products_awaiting_classification", { p_limit: limit });
+  if (error) throw new Error(`products awaiting classification: ${error.message}`);
+  return ((data ?? []) as Array<{ product_id: string; workspace_id: string }>).map((r) => ({ productId: r.product_id, workspaceId: r.workspace_id }));
 }

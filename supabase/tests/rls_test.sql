@@ -1261,6 +1261,10 @@ select t.ok((public.svc_ai_reserve((select v from ids where k = 'ws_d'), null, '
 select t.ok(public.svc_ai_reserve((select v from ids where k = 'ws_d'), null, 'gemini', 'gemini-3.1-flash-lite', 'classify', 'signalforge', 2000000, 500) ->> 'reason' = 'plan_budget',
   'Gemini calls billed to SignalForge still need a plan allowance (Free: 1M tokens)');
 select t.throws($$select public.svc_ai_reserve(gen_random_uuid(), null, 'gemini', 'm', 'classify', 'customer', 1, 1)$$, 'unknown billing tags are refused', 'invalid reservation');
+select t.ok(not has_function_privilege('authenticated', 'public.svc_products_awaiting_classification(integer)', 'execute')
+  and has_function_privilege('service_role', 'public.svc_products_awaiting_classification(integer)', 'execute'),
+  'only the service role can list the AI queue');
+select t.ok((select count(*) from public.svc_products_awaiting_classification(500)) >= 0, 'the AI queue lists without error');
 insert into ai_res select 'r3', (public.svc_ai_reserve((select v from ids where k = 'ws_d'), null, 'signalforge', 'mock-classifier', 'embed', 'test', 10, 0) ->> 'id')::bigint;
 select public.svc_ai_settle_v2((select id from ai_res where k = 'r3'), 10, 0, 0, 0, true, null, null, 1, null);
 select t.ok((select status = 'settled' and requests = 1 and provider_cost_microusd is null from public.ai_usage_records where id = (select id from ai_res where k = 'r3')),
