@@ -1769,6 +1769,28 @@ select t.ok(not exists (select 1 from public.oauth_clients where client_id = 'sf
   and not exists (select 1 from public.rate_limit_buckets where key = 'oauth-register:ip:test'),
   'unused OAuth clients and idle rate-limit rows are purged');
 
+-- A plan change starts a new billing period at the provider; the month's usage carries into it.
+select private.lock_usage_period((select v from ids where k = 'acc_w2'));
+update public.mention_usage_periods set mentions_consumed = 300
+ where workspace_id = (select v from ids where k = 'acc_w2')
+   and period_start = (select period_start from private.billing_period((select v from ids where k = 'acc_w2')));
+insert into public.ai_usage_records (workspace_id, provider, model, purpose, billed_to, success, status, period_start, input_tokens, output_tokens)
+values ((select v from ids where k = 'acc_w2'), 'gemini', 'm', 'classify', 'signalforge', true, 'settled',
+        (select period_start from private.billing_period((select v from ids where k = 'acc_w2'))), 4000, 0);
+create temp table ai_before as select private.ai_tokens_used((select v from ids where k = 'acc_w2'),
+  (select period_start from private.billing_period((select v from ids where k = 'acc_w2'))), 'signalforge') as n;
+update public.subscriptions set current_period_start = now() - interval '1 minute', current_period_end = now() + interval '1 month'
+ where workspace_id = (select v from ids where k = 'acc_w2');
+select t.ok((private.lock_usage_period((select v from ids where k = 'acc_w2'))).mentions_consumed = 300,
+  'mentions used before a plan change still count in the new period');
+select t.ok(private.ai_tokens_used((select v from ids where k = 'acc_w2'),
+    (select period_start from private.billing_period((select v from ids where k = 'acc_w2'))), 'signalforge') = (select n from ai_before),
+  'AI tokens used before a plan change still count in the new period');
+update public.subscriptions set current_period_start = now() + interval '29 days', current_period_end = now() + interval '2 months'
+ where workspace_id = (select v from ids where k = 'acc_w2');
+select t.ok(private.ai_tokens_used((select v from ids where k = 'acc_w2'), now() + interval '29 days', 'signalforge') = 0,
+  'a normal renewal a month later starts from zero');
+
 -- ===================================================================== summary
 do $$
 declare passed int; failed int;

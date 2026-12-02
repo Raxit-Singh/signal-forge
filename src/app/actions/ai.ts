@@ -203,6 +203,6 @@ export async function classifyNowAction(_: ActionState, formData: FormData): Pro
     logServerError("classifyNow", error);
     return failure("Couldn't start classification.");
   }
-  after(() => runWorker({ budgetMs: 120_000, kinds: ["ai.classify"] }).then(() => undefined));
+  after(() => runWorker({ budgetMs: 120_000, kinds: ["ai.classify", "ai.recluster"] }).then(() => undefined));
   return { status: "success", message: "Classifying waiting mentions. Labels and issues appear as each batch finishes." };
 }

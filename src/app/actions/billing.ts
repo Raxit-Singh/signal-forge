@@ -76,7 +76,7 @@ export async function changePlanAction(_: ActionState, formData: FormData): Prom
   }
   const admin = createAdminClient();
   const [{ data: plan }, { data: sub }] = await Promise.all([
-    admin.from("plans").select("id, name, dodo_product_id, dodo_yearly_product_id, is_public").eq("id", parsed.data.planId).maybeSingle(),
+    admin.from("plans").select("id, name, dodo_product_id, dodo_yearly_product_id, is_public, price_cents_monthly").eq("id", parsed.data.planId).maybeSingle(),
     admin.from("subscriptions").select("provider, provider_subscription_id, status, plan_id").eq("workspace_id", parsed.data.workspaceId).maybeSingle(),
   ]);
   const product = plan?.is_public ? productFor(plan, parsed.data.interval) : null;
@@ -86,6 +86,13 @@ export async function changePlanAction(_: ActionState, formData: FormData): Prom
   try {
     const current = await dodo().subscriptions.retrieve(sub.provider_subscription_id as string);
     if (current.product_id === product) return { status: "error", message: `You're already on ${plan.name}, billed ${every}.` };
+    // Only moves up: a bigger plan, or the same plan billed yearly instead of monthly. A smaller plan means cancelling.
+    const { data: now } = await admin.from("plans").select("price_cents_monthly, dodo_yearly_product_id").eq("id", sub.plan_id as string).maybeSingle();
+    const samePlan = sub.plan_id === plan.id;
+    const toYearly = samePlan && parsed.data.interval === "year" && current.product_id !== now?.dodo_yearly_product_id;
+    if (!toYearly && (samePlan || Number(plan.price_cents_monthly) <= Number(now?.price_cents_monthly ?? 0))) {
+      return failure("You can only move to a bigger plan (or to yearly billing). To go smaller, cancel your subscription and choose the smaller plan when it ends.");
+    }
     await dodo().subscriptions.changePlan(sub.provider_subscription_id as string, {
       product_id: product, quantity: 1, proration_billing_mode: "prorated_immediately",
     });

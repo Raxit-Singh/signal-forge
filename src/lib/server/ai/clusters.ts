@@ -43,11 +43,12 @@ type Row = {
 };
 
 /** Embeds feedback mentions that have no (or a different model's) embedding. Returns false if embeddings aren't available. */
-async function ensureEmbeddings(admin: SupabaseClient, ai: ResolvedAi, workspaceId: string, productId: string, rows: Row[]): Promise<boolean> {
+async function ensureEmbeddings(admin: SupabaseClient, ai: ResolvedAi, workspaceId: string, productId: string, rows: Row[], deadline: number): Promise<boolean | "partial"> {
   const model = ai.client.embeddingModel();
   if (!model) return false;
   const missing = rows.filter((r) => !r.embedding || r.embedding_model !== model);
   for (let i = 0; i < missing.length; i += EMBED_BATCH) {
+    if (Date.now() > deadline - 20_000) return "partial"; // out of time: what's embedded is stored, the next run continues
     const batch = missing.slice(i, i + EMBED_BATCH);
     let out;
     try {
@@ -74,12 +75,14 @@ const MERGE_CHECK_INTERVAL_HOURS = 6;
  * most one round per product every MERGE_CHECK_INTERVAL_HOURS. Between rounds,
  * earlier "yes" answers still apply through the cache; unchecked pairs stay separate.
  */
-async function confirmMerges(admin: SupabaseClient, ai: ResolvedAi, product: NonNullable<Awaited<ReturnType<typeof productContext>>>, productId: string, plan: ReturnType<typeof planSemantic>) {
+async function confirmMerges(admin: SupabaseClient, ai: ResolvedAi, product: NonNullable<Awaited<ReturnType<typeof productContext>>>, productId: string, plan: ReturnType<typeof planSemantic>, deadline: number) {
   if (!plan.candidates.length) return [];
+  // Short on time: no new checks (earlier answers still apply through the cache); unchecked pairs stay separate.
+  const outOfTime = () => Date.now() > deadline - 12_000;
   const since = new Date(Date.now() - MERGE_CHECK_INTERVAL_HOURS * 3_600_000).toISOString();
   const { count: recent } = await admin.from("ai_usage_records").select("id", { count: "exact", head: true })
     .eq("product_id", productId).eq("purpose", "merge_check").neq("status", "released").gte("created_at", since);
-  const mayCall = (recent ?? 0) === 0;
+  const mayCall = (recent ?? 0) === 0 && !outOfTime();
   const pairs = plan.candidates.map((c, i) => ({ id: `p${i + 1}`, a: groupSamples(plan, c.a), b: groupSamples(plan, c.b), cand: c }));
   const keyOf = (p: (typeof pairs)[number]) => sha256(["merge", PROMPT_VERSION, product.workspaceId, ai.client.modelFor("cheap"), JSON.stringify([p.a, p.b])].join("|"));
   const cached = await cacheGet(admin, pairs.map(keyOf));
@@ -94,6 +97,7 @@ async function confirmMerges(admin: SupabaseClient, ai: ResolvedAi, product: Non
     if (v?.same_issue) verdict.set(p.id, v.same_issue);
   }
   for (let i = 0; i < todo.length; i += 20) {
+    if (outOfTime()) break;
     const batch = todo.slice(i, i + 20).map(({ id, a, b }) => ({ id, a, b }));
     const { system, user } = mergeCheckPrompt(product, batch);
     try {
@@ -118,20 +122,23 @@ async function confirmMerges(admin: SupabaseClient, ai: ResolvedAi, product: Non
  * grouping when embeddings are available (otherwise word-based), evidence-backed
  * priority, and reconciliation so ids and team decisions survive.
  */
-export async function reclusterProduct(admin: SupabaseClient, productId: string, now = new Date()): Promise<{ clusters: number; inserted: number; removed: number; grouping: Grouping }> {
+export type ReclusterResult = { clusters: number; inserted: number; removed: number; grouping: Grouping; partial?: boolean; skipped?: "locked" };
+
+/** `deadline` (epoch ms): the run stops in time and leaves the rest to the next run instead of being cut off mid-way. */
+export async function reclusterProduct(admin: SupabaseClient, productId: string, now = new Date(), deadline = Date.now() + 45_000): Promise<ReclusterResult> {
   // One regrouping per product at a time: two concurrent runs each inserted the same new issues.
   const lock = `ai:recluster:${productId}`;
   const holder = crypto.randomUUID();
   const { data: got } = await admin.rpc("svc_try_acquire_lock", { p_name: lock, p_holder: holder, p_ttl_seconds: 5 * 60 });
-  if (!got) return { clusters: 0, inserted: 0, removed: 0, grouping: "tfidf_v1" };
+  if (!got) return { clusters: 0, inserted: 0, removed: 0, grouping: "tfidf_v1", skipped: "locked" };
   try {
-    return await reclusterProductLocked(admin, productId, now);
+    return await reclusterProductLocked(admin, productId, now, deadline);
   } finally {
     await admin.rpc("svc_release_lock", { p_name: lock, p_holder: holder });
   }
 }
 
-async function reclusterProductLocked(admin: SupabaseClient, productId: string, now: Date): Promise<{ clusters: number; inserted: number; removed: number; grouping: Grouping }> {
+async function reclusterProductLocked(admin: SupabaseClient, productId: string, now: Date, deadline: number): Promise<ReclusterResult> {
   const product = await productContext(admin, productId);
   if (!product) return { clusters: 0, inserted: 0, removed: 0, grouping: "tfidf_v1" };
   // Competitors are compared on volume and sentiment; grouping their feedback into issues would spend embeddings on nothing shown.
@@ -164,11 +171,16 @@ async function reclusterProductLocked(admin: SupabaseClient, productId: string, 
   let computed: ComputedCluster[];
   let grouping: Grouping = "tfidf_v1";
   const ai = await resolveAi(admin, product.workspaceId);
-  if (!("ok" in ai) && rows.length && (await ensureEmbeddings(admin, ai, product.workspaceId, productId, rows))) {
+  const embedded = !("ok" in ai) && rows.length ? await ensureEmbeddings(admin, ai, product.workspaceId, productId, rows, deadline) : false;
+  if (embedded === "partial") {
+    // Stored issues stay as they are until every mention is embedded (no flip to word-based grouping and back).
+    return { clusters: 0, inserted: 0, removed: 0, grouping: "semantic_v1", partial: true };
+  }
+  if (!("ok" in ai) && embedded) {
     const vec = new Map(rows.map((r) => [r.id, r.embedding ?? []]));
     const semantic: SemanticItem[] = items.map((i) => ({ ...i, vector: vec.get(i.id) ?? [] }));
     const plan = planSemantic(semantic);
-    computed = finishSemantic(plan, await confirmMerges(admin, ai, product, productId, plan), exclude);
+    computed = finishSemantic(plan, await confirmMerges(admin, ai, product, productId, plan, deadline), exclude);
     grouping = "semantic_v1";
   } else {
     computed = clusterFeedback(items, exclude);
@@ -223,5 +235,6 @@ async function reclusterProductLocked(admin: SupabaseClient, productId: string, 
     });
   }
   if (plan.deletes.length) await admin.from("feedback_clusters").delete().in("id", plan.deletes);
+  await admin.from("products").update({ clustered_at: now.toISOString() }).eq("id", productId);
   return { clusters: computed.length, inserted: plan.inserts.length, removed: plan.deletes.length, grouping };
 }

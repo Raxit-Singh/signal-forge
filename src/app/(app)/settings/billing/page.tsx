@@ -8,6 +8,7 @@ import { formatInterval } from "@/lib/sources/adaptive";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
+import { formatCount } from "@/lib/format";
 import { ChangePlanButton, CheckoutButton, PortalButton, ReleaseHeldForm } from "./release-form";
 import { dodoEnabled, dodoMode } from "@/lib/server/billing/dodo";
 
@@ -31,11 +32,13 @@ export default async function BillingSettings({ searchParams }: { searchParams: 
   const { plan: current, status, internalGrant } = account;
   // One plan per account: a paid plan held by another of the owner's workspaces covers this one.
   const billedElsewhere = account.billingWorkspaceId !== workspace.id && (current.priceCentsMonthly > 0 || !!internalGrant);
-  const [usage, { data: rows }, { data: sub }] = await Promise.all([
+  const [usage, { data: rows }, { data: sub }, { data: aiUsage }] = await Promise.all([
     getWorkspaceUsage(workspace.id),
     supabase.from("plans").select("*").eq("is_public", true).order("sort_order"),
     supabase.from("subscriptions").select("provider, provider_customer_id, status, cancel_at_period_end, current_period_start, current_period_end").eq("workspace_id", workspace.id).maybeSingle(),
+    supabase.rpc("workspace_ai_usage", { p_workspace_id: workspace.id }),
   ]);
+  const ai = aiUsage as { used: number; allowance: number } | null;
   const online = dodoEnabled();
   const isOwner = workspace.role === "owner";
   const subscribed = sub?.provider === "dodo";
@@ -137,6 +140,21 @@ export default async function BillingSettings({ searchParams }: { searchParams: 
                 Marking a counted mention “Not relevant” returns it to this period&apos;s allowance.</p>
               </details>
             </section>
+            {ai && Number(ai.allowance) > 0 && (
+              <section aria-label="AI allowance" className="grid gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+                  <span className="font-medium">AI this period</span>
+                  <span className="tabular">{formatCount(Number(ai.used))} of {formatCount(Number(ai.allowance))} tokens used</span>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-foreground/[0.07]" role="progressbar" aria-label="AI tokens used"
+                  aria-valuemin={0} aria-valuemax={Number(ai.allowance)} aria-valuenow={Number(ai.used)}>
+                  <div className="grow-x h-full rounded-full bg-foreground/60" style={{ width: `${Math.min(100, (Number(ai.used) / Number(ai.allowance)) * 100)}%` }} />
+                </div>
+                {Number(ai.used) >= Number(ai.allowance) && (
+                  <p className="text-xs text-negative">AI allowance used up: new mentions wait to be sorted until it renews{usage ? ` on ${day(usage.periodEnd)}` : ""}.</p>
+                )}
+              </section>
+            )}
             <section aria-label="Keyword allowance" className="flex flex-wrap items-baseline justify-between gap-2 border-t border-foreground/[0.06] pt-4 text-[13px]">
               <span className="font-medium">Active keywords</span>
               <span className="tabular">{usage.activeKeywords} of {usage.maxKeywords}</span>
@@ -228,8 +246,10 @@ export default async function BillingSettings({ searchParams }: { searchParams: 
                   </Button>
                 ) : subscribed ? (
                   p.priceCentsMonthly === 0 ? <PortalButton workspaceId={workspace.id} label="Cancel subscription" />
+                  : rank(p) < rank(current) || (p.id === current.id && interval === "month")
+                    ? <Button variant="secondary" disabled className="w-full" title="To go smaller, cancel your subscription and choose this plan when it ends">{p.id === current.id ? "You're billed yearly" : "Smaller than your plan"}</Button>
                   : priced.has(p.id) ? <ChangePlanButton workspaceId={workspace.id} planId={p.id} interval={interval}
-                      label={p.id === current.id ? `Switch to ${interval === "year" ? "yearly" : "monthly"}` : rank(p) > rank(current) ? `Upgrade to ${p.name}` : `Switch to ${p.name}`} />
+                      label={p.id === current.id ? "Switch to yearly" : `Upgrade to ${p.name}`} />
                   : <Button disabled className="w-full" aria-describedby="checkout-note">Not available yet</Button>
                 ) : p.priceCentsMonthly > 0 && priced.has(p.id) ? (
                   <CheckoutButton workspaceId={workspace.id} planId={p.id} interval={interval} label={`Upgrade to ${p.name}`} />

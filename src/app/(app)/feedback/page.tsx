@@ -192,7 +192,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
             </span>
             <span className="text-muted-foreground"><span className="font-medium text-foreground tabular">{formatCount(classifiedTotal)}</span> classified</span>
             <span className="text-muted-foreground"><span className="font-medium text-foreground tabular">{formatCount(waitingRes.count ?? 0)}</span> waiting</span>
-            {!ai.ok && <span className="text-muted-foreground">{ai.message} <Link href="/settings/ai" className="underline underline-offset-2">Details</Link></span>}
+            {!ai.ok && <span className="text-muted-foreground">{ai.message} <Link href="/settings/billing" className="underline underline-offset-2">Details</Link></span>}
             {ai.ok && hasRole(workspace.role, "admin") && (waitingRes.count ?? 0) > 0 && (
               <ActionForm action={classifyNowAction} fields={{ workspaceId: workspace.id, productId: product.id }} label="Classify now" pendingLabel="Starting…" className="ml-auto" />
             )}

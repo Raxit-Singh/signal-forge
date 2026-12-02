@@ -120,7 +120,7 @@ export default async function InsightsPage() {
           </div>
           <div className={`panel flex w-fit flex-wrap items-center gap-2 rounded-full px-4 py-2 text-[13px] ${ai.ok ? "" : "text-muted-foreground"}`}>
             <span className={`size-2 rounded-full ${ai.ok ? "bg-positive" : "bg-muted-foreground"}`} aria-hidden />
-            {ai.ok ? "Heardex Intelligence on" : <>{ai.message} <Link href="/settings/ai" className="underline underline-offset-2">Details</Link></>}
+            {ai.ok ? "Heardex Intelligence on" : <>{ai.message} <Link href="/settings/billing" className="underline underline-offset-2">Details</Link></>}
           </div>
         </div>
         <section className="panel rise grid content-start gap-4 self-end rounded-xl p-5" style={{ ["--d" as string]: "120ms" }} aria-label="From feedback to fix">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
+import { LineChart } from "@/components/charts/line-chart";
 
 export interface FeedbackDay {
   day: string;
@@ -22,8 +23,6 @@ export interface FeedbackDay {
 // else is foreground ink at a few strengths, so the charts read in dark and light alike.
 const ink = (a: number) => `color-mix(in oklab, var(--foreground) ${Math.round(a * 100)}%, transparent)`;
 const vars = (v: Record<string, string | number | undefined>) => v as React.CSSProperties;
-const short = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-const long = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 function Legend({ items }: { items: Array<{ color: string; text: string; glow?: boolean }> }) {
   return (
@@ -59,62 +58,21 @@ function TableView({ caption, head, rows }: { caption: string; head: string[]; r
   );
 }
 
-function Tip({ show, side, title, lines }: { show: boolean; side: "left" | "right"; title: string; lines: Array<[string, number, string?]> }) {
-  return (
-    <span className={cn("pointer-events-none absolute bottom-full z-10 mb-2 w-max rounded-lg border bg-surface/95 px-2.5 py-1.5 text-[11px] shadow-xl transition-opacity duration-150",
-      side === "left" ? "left-0" : "right-0", show ? "visible opacity-100" : "invisible opacity-0")}>
-      <span className="block text-muted-foreground">{title}</span>
-      {lines.map(([k, v, color]) => (
-        <span key={k} className="flex items-center gap-1.5 tabular-nums">
-          {color && <span className="size-1.5 rounded-full" style={{ background: color }} aria-hidden />}{v.toLocaleString("en-US")} {k}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 const SERIES = [
   { key: "bugs", name: "Bug reports", color: "var(--signal)" },
   { key: "complaints", name: "Complaints", color: ink(0.62) },
   { key: "features", name: "Feature requests", color: ink(0.28) },
 ] as const;
 
-/**
- * Bars stay slim however few days there are (a wide bar with round ends reads as a blob), and a quiet stretch keeps a
- * floor on the scale, so one post isn't drawn as tall as a busy day.
- */
-const BAR_MAX_PX = 14;
-const MIN_SCALE = 5;
-
-/** Bug reports, complaints and feature requests per day as stacked capsules (bugs in red at the base). */
+/** Bug reports, complaints and feature requests per day (bugs in red). */
 export function FeedbackTrendChart({ days, height = 170 }: { days: FeedbackDay[]; height?: number }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const total = (d: FeedbackDay) => d.bugs + d.features + d.complaints;
-  const max = Math.max(MIN_SCALE, ...days.map(total));
   return (
     <div className="grid gap-2.5 overflow-x-clip">
-      <div className="flex items-end gap-[3px] sm:gap-1" style={{ height }} onMouseLeave={() => setHover(null)}
-        role="img" aria-label="Bug reports, feature requests and complaints per day. A data table follows.">
-        {days.map((d, i) => {
-          const t = total(d);
-          return (
-            <div key={d.day} className="relative flex h-full min-w-0 flex-1 items-end justify-center" onMouseEnter={() => setHover(i)}>
-              <span className="grow-y flex w-full flex-col-reverse overflow-hidden rounded-full bg-foreground/[0.05]"
-                style={vars({ maxWidth: BAR_MAX_PX, height: `${Math.max(3, (t / max) * 100)}%`, "--d": `${300 + i * 18}ms`, opacity: hover === null || hover === i ? 1 : 0.5, transition: "opacity 150ms ease" })}>
-                {SERIES.map((s) => d[s.key] > 0 && (
-                  <span key={s.key} className="block w-full" style={{ height: `${(d[s.key] / Math.max(1, t)) * 100}%`, background: s.color,
-                    boxShadow: s.key === "bugs" ? "0 0 14px color-mix(in oklab, var(--signal) 50%, transparent)" : undefined }} />
-                ))}
-              </span>
-              <Tip show={hover === i} side={i < days.length / 2 ? "left" : "right"} title={long(d.day)}
-                lines={[...SERIES.map((s) => [s.name.toLowerCase(), d[s.key], s.color] as [string, number, string]), ["not yet classified", d.unclassified]]} />
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex justify-between text-[12px] text-muted-foreground/80"><span>{days[0] && short(days[0].day)}</span><span>{days.at(-1) && short(days.at(-1)!.day)}</span></div>
+      <LineChart height={height} series={SERIES.map((s) => ({ key: s.key, name: s.name, color: s.color }))}
+        label="Bug reports, feature requests and complaints per day. A data table follows."
+        points={days.map((d) => ({ day: d.day, values: { bugs: d.bugs, complaints: d.complaints, features: d.features }, extra: [["not yet classified", d.unclassified]] }))} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Legend items={SERIES.map((s) => ({ color: s.color, text: s.name, glow: s.key === "bugs" }))} />
+        <Legend items={SERIES.map((s) => ({ color: s.color, text: s.name }))} />
         <TableView caption="Feedback per day" head={["Day", ...SERIES.map((s) => s.name), "Not classified"]}
           rows={days.map((d) => [d.day, d.bugs, d.complaints, d.features, d.unclassified])} />
       </div>
@@ -122,41 +80,16 @@ export function FeedbackTrendChart({ days, height = 170 }: { days: FeedbackDay[]
   );
 }
 
-/**
- * Sentiment toward the product per day, diverging from a centre line: positive rises in ink,
- * negative falls in red. Neutral, mixed, unclear and unclassified are in the tooltip and table.
- */
+/** Sentiment toward the product per day: negative in red, positive in ink. Neutral, mixed, unclear and unclassified are in the tooltip and table. */
 export function SentimentChart({ days }: { days: FeedbackDay[] }) {
-  const [hover, setHover] = useState<number | null>(null);
-  // One scale for both directions; each half is as tall as its own largest day (220px shared), and a quiet stretch
-  // keeps a floor on the scale so a single post isn't drawn as a tall bar.
-  const maxPos = Math.max(0, ...days.map((d) => d.positive)), maxNeg = Math.max(0, ...days.map((d) => d.negative));
-  const scale = 220 / Math.max(MIN_SCALE * 2, maxPos + maxNeg);
-  const HP = Math.max(24, maxPos * scale), HN = Math.max(24, maxNeg * scale);
   return (
     <div className="grid gap-2.5 overflow-x-clip">
-      <div className="relative flex gap-[3px] sm:gap-1" style={{ height: HP + HN + 2 }} onMouseLeave={() => setHover(null)}
-        role="img" aria-label="Sentiment toward the product per day, with unclassified mentions shown separately. A data table follows.">
-        <span className="pointer-events-none absolute inset-x-0 border-t border-dashed border-foreground/15" style={{ top: HP }} aria-hidden />
-        {days.map((d, i) => (
-          <div key={d.day} className="relative grid min-w-0 flex-1" style={{ gridTemplateRows: `${HP}px 2px ${HN}px` }} onMouseEnter={() => setHover(i)}>
-            <span className="flex items-end justify-center">
-              <span className="grow-y w-full rounded-full bg-gradient-to-b from-foreground/70 to-foreground/30"
-                style={vars({ maxWidth: BAR_MAX_PX, height: `${(d.positive * scale / HP) * 100}%`, "--d": `${300 + i * 18}ms`, opacity: hover === null || hover === i ? 1 : 0.5 })} />
-            </span>
-            <span />
-            <span className="flex items-start justify-center">
-              <span className="w-full origin-top rounded-full bg-gradient-to-b from-signal to-[color-mix(in_oklab,var(--signal)_70%,white)] shadow-[0_0_14px_color-mix(in_oklab,var(--signal)_45%,transparent)] fade-in"
-                style={vars({ maxWidth: BAR_MAX_PX, height: `${(d.negative * scale / HN) * 100}%`, "--d": `${400 + i * 18}ms`, opacity: hover === null || hover === i ? 1 : 0.5 })} />
-            </span>
-            <Tip show={hover === i} side={i < days.length / 2 ? "left" : "right"} title={long(d.day)}
-              lines={[["positive", d.positive, ink(0.7)], ["negative", d.negative, "var(--signal)"], ["neutral, mixed or unclear", d.neutral + d.mixed + d.uncertain], ["not yet classified", d.unclassified]]} />
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-between text-[12px] text-muted-foreground/80"><span>{days[0] && short(days[0].day)}</span><span>{days.at(-1) && short(days.at(-1)!.day)}</span></div>
+      <LineChart height={200} series={[{ key: "negative", name: "Negative", color: "var(--signal)" }, { key: "positive", name: "Positive", color: ink(0.7) }]}
+        label="Sentiment toward the product per day. A data table follows."
+        points={days.map((d) => ({ day: d.day, values: { negative: d.negative, positive: d.positive },
+          extra: [["neutral, mixed or unclear", d.neutral + d.mixed + d.uncertain], ["not yet classified", d.unclassified]] }))} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Legend items={[{ color: ink(0.7), text: "Positive" }, { color: "var(--signal)", text: "Negative", glow: true }]} />
+        <Legend items={[{ color: "var(--signal)", text: "Negative" }, { color: ink(0.7), text: "Positive" }]} />
         <TableView caption="Sentiment per day" head={["Day", "Negative", "Neutral", "Mixed", "Unclear", "Positive", "Not classified"]}
           rows={days.map((d) => [d.day, d.negative, d.neutral, d.mixed, d.uncertain, d.positive, d.unclassified])} />
       </div>

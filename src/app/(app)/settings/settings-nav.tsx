@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { Building2, CreditCard, Package, Plug2, Sparkles, Bot, UserRound, type LucideIcon } from "lucide-react";
+import { Building2, CreditCard, Package, Plug2, Bot, UserRound, type LucideIcon } from "lucide-react";
 import { GLIDE } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
@@ -19,8 +19,7 @@ const GROUPS: Array<{ label: string; items: Array<{ href: string; label: string;
   {
     label: "Intelligence",
     items: [
-      { href: "/settings/ai", label: "Heardex Intelligence", hint: "AI classification", icon: Sparkles },
-      { href: "/settings/agent", label: "Claude", hint: "Connector for your Claude", icon: Bot },
+      { href: "/settings/agent", label: "AI apps", hint: "Claude, ChatGPT, Cursor and more", icon: Bot },
     ],
   },
   {

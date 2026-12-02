@@ -62,7 +62,7 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
   const ev = c.priority_evidence;
   const demand = isFeature && ev ? demandStrength(ev.observed) : null;
   const repo = (product?.github_repo as string | null) ?? null;
-  const aiOff = !ai.ok ? <p className="text-xs text-muted-foreground">{ai.message} <Link href="/settings/ai" className="underline underline-offset-2">Details</Link></p> : null;
+  const aiOff = !ai.ok ? <p className="text-xs text-muted-foreground">{ai.message} <Link href="/settings/billing" className="underline underline-offset-2">Details</Link></p> : null;
   const fields = (kind: string, again: boolean) => ({ workspaceId: workspace.id, clusterId: c.id, kind, force: again ? "true" : "false" });
   const testLabels = (testRes.count ?? 0) > 0;
 

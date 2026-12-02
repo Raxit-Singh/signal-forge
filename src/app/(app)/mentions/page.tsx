@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { PlatformMark } from "@/components/brand-logo";
 import { cn } from "@/lib/utils";
+import { LineChart } from "@/components/charts/line-chart";
 import { categoryLabel } from "@/lib/ai/cluster";
 import type { FeedbackCategory } from "@/lib/ai/types";
 import { ExpandableText, MentionFilters, NewMentionsNotice, RelevanceButtons } from "./mention-client";
@@ -333,34 +334,14 @@ export default async function MentionsPage({ searchParams }: { searchParams: Pro
   );
 }
 
-/** Mentions per day as capsules; the negative share of each day fills from the bottom in red. */
+/** Mentions per day, with the negative ones as a second line in red. */
 function DailyBars({ bars }: { bars: Array<{ label: string; all: number; negative: number }> }) {
   if (bars.length === 0) return <div style={{ height: 170 }} className="grid place-content-center rounded-xl border border-dashed text-[13px] text-muted-foreground">No mentions in this period yet.</div>;
-  const max = Math.max(1, ...bars.map((b) => b.all));
   const peak = bars.reduce((p, b, i) => (b.all > bars[p]!.all ? i : p), 0);
   return (
-    <div className="grid gap-2 overflow-x-clip">
-      <div className="flex items-end gap-[3px] sm:gap-1" style={{ height: 170 }} role="img" aria-label={`Mentions per day; busiest ${bars[peak]!.label} with ${bars[peak]!.all}`}>
-        {bars.map((b, i) => (
-          <div key={i} className="group relative flex h-full min-w-0 flex-1 items-end">
-            <span className="relative block w-full overflow-hidden rounded-full bg-gradient-to-b from-foreground/[0.55] to-foreground/[0.18] grow-y"
-              style={{ height: `${Math.max(3, (b.all / max) * 100)}%`, ["--d" as string]: `${300 + i * 18}ms` }}>
-              {b.negative > 0 && (
-                <span className="absolute inset-x-0 bottom-0 rounded-full bg-gradient-to-b from-[color-mix(in_oklab,var(--signal)_75%,white)] to-signal shadow-[0_0_14px_color-mix(in_oklab,var(--signal)_55%,transparent)]"
-                  style={{ height: `${(b.negative / Math.max(1, b.all)) * 100}%` }} />
-              )}
-            </span>
-            <span className={cn("pointer-events-none invisible absolute bottom-full z-10 mb-2 w-max rounded-lg border bg-surface/95 px-2.5 py-1.5 text-[11px] opacity-0 shadow-xl transition-opacity duration-150 group-hover:visible group-hover:opacity-100",
-              i < bars.length / 2 ? "left-0" : "right-0")}>
-              <span className="block text-muted-foreground">{b.label}</span>
-              <span className="block tabular-nums">{b.all.toLocaleString("en-US")} mentions</span>
-              {b.negative > 0 && <span className="block tabular-nums text-signal">{b.negative.toLocaleString("en-US")} negative</span>}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-between text-[12px] text-muted-foreground/80"><span>{bars[0]!.label}</span><span>{bars[bars.length - 1]!.label}</span></div>
-    </div>
+    <LineChart height={170} label={`Mentions per day; busiest ${bars[peak]!.label} with ${bars[peak]!.all}`}
+      series={[{ key: "all", name: "Mentions", color: "color-mix(in oklab, var(--foreground) 70%, transparent)" }, { key: "negative", name: "Negative", color: "var(--signal)" }]}
+      points={bars.map((b, i) => ({ day: String(i), label: b.label, values: { all: b.all, negative: b.negative } }))} />
   );
 }
 

@@ -45,9 +45,12 @@ async function processJob(admin: SupabaseClient, job: JobRow, worker: string, su
       const productId = String(job.payload?.product_id ?? "");
       const classified = await classifyProduct(admin, productId);
       if (classified.status !== "done" && classified.status !== "busy") console.warn(`[worker] job ${job.id} (ai.classify) stopped: ${classified.status}${classified.message ? ` — ${classified.message}` : ""}`);
-      // Issues are recomputed from stored labels (free, deterministic) after every batch.
-      const clusters = classified.classified > 0 ? await reclusterProduct(admin, productId) : null;
-      result = { ...classified, clusters };
+      // Issues are regrouped in their own job (own time limit): doing it here could run past the request limit.
+      if (classified.classified > 0) await enqueueRecluster(admin, productId, job.workspace_id ?? "");
+      result = classified;
+    } else if (job.kind === "ai.recluster") {
+      const productId = String(job.payload?.product_id ?? "");
+      result = await reclusterProduct(admin, productId, new Date(), started + RECLUSTER_BUDGET_MS);
     } else if (job.kind === "ai.investigate") result = await runInvestigation(admin, String(job.payload?.investigation_id ?? ""));
     else throw new PermanentJobError(`Unknown job kind: ${job.kind}`);
     const { data: ok } = await admin.rpc("svc_complete_job", {
@@ -205,6 +208,18 @@ export async function tick(budgetMs: number): Promise<TickSummary> {
   return { scheduled, purged, synced, spikes, ranked, ai, worker };
 }
 
+/** Time a regrouping may take before it stops and leaves the rest to the next run (requests are cut off at 60 s). */
+const RECLUSTER_BUDGET_MS = 40_000;
+
+async function enqueueRecluster(admin: SupabaseClient, productId: string, workspaceId: string) {
+  const bucket = Math.floor(Date.now() / (5 * 60_000));
+  const { error } = await admin.rpc("svc_enqueue_job", {
+    p_kind: "ai.recluster", p_idempotency_key: `ai.recluster:${productId}:${bucket}`, p_payload: { product_id: productId },
+    p_workspace_id: workspaceId || null, p_product_id: productId, p_run_after: new Date().toISOString(), p_priority: 125,
+  });
+  if (error) console.error(`[tick] recluster enqueue failed: ${error.message}`);
+}
+
 async function scheduleClassification(admin: SupabaseClient): Promise<number> {
   const bucket = Math.floor(Date.now() / (5 * 60_000));
   const ready = new Map<string, boolean>();
@@ -218,6 +233,13 @@ async function scheduleClassification(admin: SupabaseClient): Promise<number> {
     });
     if (error) console.error(`[tick] ai enqueue failed: ${error.message}`);
     else n++;
+  }
+  // Products whose issues are older than their classified feedback (a regrouping that ran out of time, or never ran).
+  const { data: behind } = await admin.rpc("svc_products_awaiting_recluster", { p_limit: 20 });
+  for (const r of (behind ?? []) as Array<{ product_id: string; workspace_id: string }>) {
+    if (!ready.has(r.workspace_id)) ready.set(r.workspace_id, (await workspaceAvailability(admin, r.workspace_id)).ok);
+    if (!ready.get(r.workspace_id)) continue;
+    await enqueueRecluster(admin, r.product_id, r.workspace_id);
   }
   return n;
 }

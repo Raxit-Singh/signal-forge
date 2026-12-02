@@ -40,6 +40,8 @@ const MIN_GAP_MS = 4000;
 const FALLBACK_POLL_MS = 60_000;
 const HIDDEN_RESYNC_MS = 30_000;
 const CATCH_UP_MS = 2500;
+/** Backstop for a live connection that looks fine but delivers nothing: a visible tab checks for newer events this often. */
+const CHECK_MS = 20_000;
 
 export function RealtimeProvider({ workspaceId, productId, children }: { workspaceId: string; productId: string | null; children: React.ReactNode }) {
   const router = useRouter();
@@ -65,7 +67,12 @@ export function RealtimeProvider({ workspaceId, productId, children }: { workspa
     }, wait);
   }, [router]);
 
+  const lastId = useRef(0);
   const dispatch = useCallback((e: WorkspaceEvent) => {
+    if (e.id) {
+      if (e.id <= lastId.current) return; // already handled (live delivery and the check can both see it)
+      lastId.current = e.id;
+    }
     // Other products' batches don't change this view (usage is workspace-wide).
     if (e.kind !== "usage" && e.kind !== "resync" && e.product_id && productRef.current && e.product_id !== productRef.current) return;
     for (const fn of listeners.current) fn(e);
@@ -138,6 +145,33 @@ export function RealtimeProvider({ workspaceId, productId, children }: { workspa
       if (catchUp) clearTimeout(catchUp);
     };
   }, [workspaceId, dispatch, resync]);
+
+  // Backstop: ask for events newer than the last one seen (one indexed query; RLS limits it to this workspace).
+  // Anything new is dispatched like a live event, so the page refreshes within CHECK_MS even if the live channel
+  // silently drops messages.
+  useEffect(() => {
+    const supabase = createClient();
+    let stopped = false;
+    const check = async (first: boolean) => {
+      if (stopped || (!first && document.visibilityState !== "visible")) return;
+      const q = supabase.from("workspace_events").select("id, workspace_id, product_id, kind, payload, created_at").eq("workspace_id", workspaceId);
+      const { data } = first
+        ? await q.order("id", { ascending: false }).limit(1)
+        : await q.gt("id", lastId.current).order("id", { ascending: true }).limit(20);
+      if (stopped || !data) return;
+      if (first) {
+        lastId.current = Math.max(lastId.current, Number(data[0]?.id ?? 0));
+        return;
+      }
+      for (const e of data as WorkspaceEvent[]) dispatch(e);
+    };
+    void check(true);
+    const id = setInterval(() => void check(false), CHECK_MS);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+  }, [workspaceId, dispatch]);
 
   // Fallback: while the live connection is down, refresh slowly (visible tabs only).
   useEffect(() => {
