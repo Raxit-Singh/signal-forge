@@ -3,7 +3,7 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Field, FormMessage, SubmitButton, useFormAction } from "@/components/ui/form";
 import { idle } from "@/lib/action-state";
-import { addCompetitorAction, removeCompetitorAction, updateCompetitorAction } from "@/app/actions/competitors";
+import { addCompetitorAction, fetchCompetitorHistoryAction, removeCompetitorAction, updateCompetitorAction } from "@/app/actions/competitors";
 
 const AXIS = { fontSize: 11, fill: "var(--muted-foreground)" };
 
@@ -86,7 +86,7 @@ export function AddCompetitorForm({ productId, disabledReason, keywordsLeft, men
       </div>
       {days > 0 && (
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-foreground/[0.08] bg-foreground/[0.02] p-3.5 text-[13px]">
-          <input type="checkbox" name="history" value="30d" className="mt-0.5 size-4 accent-[var(--primary)]" />
+          <input type="checkbox" name="history" value="30d" defaultChecked className="mt-0.5 size-4 accent-[var(--primary)]" />
           <span className="grid gap-0.5">
             <span className="font-medium">Also fetch the last {days} days</span>
             <span className="text-[12px] text-muted-foreground">
@@ -105,7 +105,9 @@ export function AddCompetitorForm({ productId, disabledReason, keywordsLeft, men
   );
 }
 
-export function CompetitorControls({ c }: { c: { id: string; name: string; websiteUrl: string | null; keywords: string[]; enabled: boolean } }) {
+export function CompetitorControls({ c, historyDays }: { c: { id: string; name: string; websiteUrl: string | null; keywords: string[]; enabled: boolean; hasHistory: boolean }; historyDays: number }) {
+  const [historyState, fetchHistory] = useFormAction(fetchCompetitorHistoryAction, idle);
+  const days = Math.min(30, historyDays);
   const [saveState, save] = useFormAction(updateCompetitorAction, idle);
   const [toggleState, toggle] = useFormAction(updateCompetitorAction, idle);
   const [removeState, remove] = useFormAction(removeCompetitorAction, idle);
@@ -126,6 +128,12 @@ export function CompetitorControls({ c }: { c: { id: string; name: string; websi
           {hidden(!c.enabled)}
           <SubmitButton size="sm" variant="secondary" pendingLabel="Saving…">{c.enabled ? "Pause" : "Resume"}</SubmitButton>
         </form>
+        {c.enabled && !c.hasHistory && days > 0 && historyState.status !== "success" && (
+          <form action={fetchHistory}>
+            <input type="hidden" name="competitorId" value={c.id} />
+            <SubmitButton size="sm" variant="secondary" pendingLabel="Starting…">Fetch the last {days} days</SubmitButton>
+          </form>
+        )}
         <details className="group">
           <summary className="press flex h-8 cursor-pointer list-none items-center rounded-full px-3 text-[12px] text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">Edit</summary>
           <form action={save} className="mt-2 grid gap-2 rounded-xl border border-foreground/[0.08] bg-foreground/[0.02] p-4">
@@ -145,6 +153,7 @@ export function CompetitorControls({ c }: { c: { id: string; name: string; websi
           <SubmitButton size="sm" variant="ghost" pendingLabel="Removing…">Remove</SubmitButton>
         </form>
       </div>
+      <FormMessage state={historyState} />
       <FormMessage state={toggleState} />
       <FormMessage state={removeState} />
     </div>

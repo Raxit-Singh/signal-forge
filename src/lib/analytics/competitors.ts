@@ -98,3 +98,84 @@ export function alignDaily(from: Date, to: Date, series: Array<{ id: string; day
     return row;
   });
 }
+
+// ---------------------------------------------------------------- head to head
+// What people actually say about each product, as shares of its own classified mentions so a
+// product talked about ten times as much is still compared fairly with a smaller one.
+
+export interface HeadMention {
+  entityId: string;
+  sentiment: string | null;
+  category: string | null;
+  area: string | null;
+  title: string | null;
+  content: string | null;
+  url: string | null;
+  source: string;
+  engagement: number;
+}
+
+/** Category rows, and which direction is better (null: no winner, e.g. feature requests). */
+export const HEAD_ROWS = [
+  { key: "positive", label: "Positive", better: "high", test: (m: HeadMention) => m.sentiment === "positive" },
+  { key: "negative", label: "Negative", better: "low", test: (m: HeadMention) => m.sentiment === "negative" },
+  { key: "praise", label: "Praise", better: "high", test: (m: HeadMention) => m.category === "positive_review" },
+  { key: "bugs", label: "Bug reports", better: "low", test: (m: HeadMention) => m.category === "bug_report" },
+  { key: "complaints", label: "Complaints", better: "low",
+    test: (m: HeadMention) => ["complaint", "usability_complaint", "pricing_complaint", "performance_issue", "security_concern"].includes(m.category ?? "") },
+  { key: "requests", label: "Feature requests", better: null, test: (m: HeadMention) => m.category === "feature_request" },
+  { key: "questions", label: "Support questions", better: null, test: (m: HeadMention) => m.category === "support_question" },
+  { key: "comparisons", label: "Compared with others", better: null, test: (m: HeadMention) => m.category === "competitor_comparison" },
+] as const;
+
+export interface HeadCell { id: string; count: number; share: number | null }
+export interface HeadRow { key: string; label: string; cells: HeadCell[]; best: string | null; worst: string | null }
+export interface Theme { area: string; count: number; example: { text: string; url: string | null; source: string } | null }
+export interface EntityThemes { id: string; classified: number; praised: Theme[]; criticised: Theme[] }
+export interface HeadToHead { rows: HeadRow[]; themes: EntityThemes[] }
+
+const VAGUE_AREAS = new Set(["", "general", "other", "product", "n/a", "none", "unknown"]);
+const NEGATIVE_CATEGORIES = new Set(["bug_report", "complaint", "usability_complaint", "pricing_complaint", "performance_issue", "security_concern"]);
+
+function topThemes(ms: HeadMention[], limit: number): Theme[] {
+  const by = new Map<string, HeadMention[]>();
+  for (const m of ms) {
+    const area = (m.area ?? "").trim().toLowerCase();
+    if (VAGUE_AREAS.has(area)) continue;
+    by.set(area, [...(by.get(area) ?? []), m]);
+  }
+  return [...by].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, limit).map(([area, list]) => {
+    const best = [...list].sort((a, b) => b.engagement - a.engagement)[0]!;
+    const text = (best.title?.trim() || best.content?.trim() || "").replace(/\s+/g, " ");
+    return { area, count: list.length, example: text ? { text: text.length > 160 ? `${text.slice(0, 157)}…` : text, url: best.url, source: best.source } : null };
+  });
+}
+
+/** Category shares per entity with the best and worst marked, plus what each is praised and criticised for. */
+export function headToHead(entityIds: string[], mentions: HeadMention[], themesPerSide = 3): HeadToHead {
+  const of = new Map(entityIds.map((id) => [id, mentions.filter((m) => m.entityId === id && m.category)]));
+  const rows: HeadRow[] = HEAD_ROWS.map((r) => {
+    const cells = entityIds.map((id) => {
+      const list = of.get(id)!;
+      const count = list.filter(r.test).length;
+      return { id, count, share: list.length > 0 ? count / list.length : null };
+    });
+    // Only compare products with enough classified mentions for a share to mean something.
+    const fair = cells.filter((c) => c.share !== null && (of.get(c.id)!.length >= MIN_CLASSIFIED_FOR_SENTIMENT));
+    let best: string | null = null, worst: string | null = null;
+    if (r.better && fair.length >= 2) {
+      const sorted = [...fair].sort((a, b) => (a.share! - b.share!) * (r.better === "high" ? -1 : 1));
+      if (sorted[0]!.share !== sorted[sorted.length - 1]!.share) { best = sorted[0]!.id; worst = sorted[sorted.length - 1]!.id; }
+    }
+    return { key: r.key, label: r.label, cells, best, worst };
+  });
+  const themes = entityIds.map((id) => {
+    const list = of.get(id)!;
+    return {
+      id, classified: list.length,
+      praised: topThemes(list.filter((m) => m.sentiment === "positive" || m.category === "positive_review"), themesPerSide),
+      criticised: topThemes(list.filter((m) => m.sentiment === "negative" || NEGATIVE_CATEGORIES.has(m.category ?? "")), themesPerSide),
+    };
+  });
+  return { rows, themes };
+}

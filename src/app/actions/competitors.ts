@@ -124,6 +124,29 @@ export async function updateCompetitorAction(_: ActionState, formData: FormData)
   return { status: "success", message: enabled ? "Saved." : `Paused ${parsed.data.name}: nothing new is collected until you resume.` };
 }
 
+/** History for a competitor added without it, so it can be compared over the same days as the product. */
+export async function fetchCompetitorHistoryAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const id = uuidSchema.safeParse(formData.get("competitorId"));
+  if (!id.success) return failure("Invalid competitor.");
+  const supabase = await createClient();
+  const { data: c } = await supabase.from("competitors").select("product_id, name, enabled, tracking_product_id").eq("id", id.data).maybeSingle();
+  if (!c || !c.tracking_product_id) return failure("Competitor not found.");
+  if (!c.enabled) return failure(`Resume ${c.name as string} first.`);
+  const auth = await authorize(c.product_id as string);
+  if ("error" in auth) return auth.error!;
+  const { data: t } = await supabase.from("products").select("history_start").eq("id", c.tracking_product_id as string).maybeSingle();
+  if (t?.history_start) return failure("History for this competitor has already been fetched.");
+  try {
+    const { data: { user } } = await auth.supabase.auth.getUser();
+    await fetchCompetitorHistory(c.tracking_product_id as string, auth.workspaceId!, user?.id ?? null);
+  } catch (e) {
+    logServerError("competitorHistory", e);
+    return failure("Couldn't start fetching history. Try again.");
+  }
+  revalidatePath("/competitors");
+  return { status: "success", message: `Fetching past mentions for ${c.name as string}. They appear as the searches finish.` };
+}
+
 export async function removeCompetitorAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const id = uuidSchema.safeParse(formData.get("competitorId"));
   if (!id.success) return failure("Invalid competitor.");

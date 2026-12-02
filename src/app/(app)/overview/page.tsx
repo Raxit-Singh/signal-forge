@@ -7,6 +7,7 @@ import { EmptyState, PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { getCoverageSummary } from "@/lib/server/collection/status";
 import { getBuzzDashboard } from "@/lib/server/analytics/buzz";
+import { getCompetitorComparison } from "@/lib/server/analytics/competitors";
 import { integrationInfo } from "@/lib/domain/integrations";
 import { parseRange } from "@/lib/domain/date-range";
 import type { FeedbackCategory } from "@/lib/ai/types";
@@ -66,7 +67,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   }
 
   const relevant = ["relevant", "user_relevant"];
-  const [dash, feedback, { data: openRows }, { data: feedRows }, { data: timeRows }, { data: flowRows }] = await Promise.all([
+  const [dash, feedback, { data: openRows }, { data: feedRows }, { data: timeRows }, { data: flowRows }, rivalry] = await Promise.all([
     getBuzzDashboard(supabase, product.id, range, tz, null, now),
     supabase.rpc("feedback_daily", { p_product_id: product.id, p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_tz: tz }),
     supabase.from("feedback_clusters").select("id, title, category")
@@ -84,6 +85,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       .eq("product_id", product.id).eq("dedup_kind", "original").in("relevance_status", relevant).eq("processing_status", "classified")
       .not("feedback_category", "is", null)
       .gte("published_at", range.from.toISOString()).lt("published_at", range.to.toISOString()).limit(5000),
+    // Competitors, when there are any: share of voice and net sentiment on the shared sources.
+    (async () => {
+      const { data: p } = await supabase.from("products").select("created_at").eq("id", product.id).single();
+      return getCompetitorComparison(supabase, { id: product.id, name: product.name, createdAt: p?.created_at as string }, range, tz, { head: false });
+    })().catch(() => null),
   ]);
 
   // Weekday (Mon=0) × hour grid in the viewer's time zone.
@@ -172,6 +178,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       ...sources.slice(0, 3).map((s) => ({ name: nameOf(s.id), share: s.value / Math.max(1, total), change: change(s.value, prev.get(s.id) ?? 0), value: s.value })),
       ...(rest.length ? [{ name: rest.length === 1 ? nameOf(rest[0]!.id) : `${rest.length} others`, share: rest.reduce((t, r) => t + r.value, 0) / Math.max(1, total), change: null, value: rest.reduce((t, r) => t + r.value, 0) }] : []),
     ],
+    rivals: rivalry && rivalry.voice.length > 1 ? rivalry.voice.map((v) => ({
+      id: v.id, name: v.name, you: v.isProduct, mentions: v.mentions, share: v.share,
+      net: rivalry.sentiment.find((x) => x.id === v.id)?.summary.net ?? null,
+    })) : null,
+    rivalCount: rivalry?.competitors.filter((c) => c.enabled).length ?? 0,
     platforms: sources.slice(0, 4).map((s) => ({
       id: s.id, name: nameOf(s.id), value: s.value, change: change(s.value, prev.get(s.id) ?? 0),
       line: dash.series.map((p) => Number(p.bySource[s.id] ?? 0)),

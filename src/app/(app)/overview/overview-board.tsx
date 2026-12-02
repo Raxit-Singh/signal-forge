@@ -27,6 +27,9 @@ export interface OverviewData {
   topIssue: { id: string; title: string } | null;
   mix: Array<{ name: string; share: number; change: number | null; value: number }>;
   platforms: Array<{ id: string; name: string; value: number; change: number | null; line: number[] }>;
+  /** You and your competitors on the shared sources (null when there is nothing to compare yet). */
+  rivals: Array<{ id: string; name: string; you: boolean; mentions: number; share: number | null; net: number | null }> | null;
+  rivalCount: number;
   chart: Array<{ label: string; full: string; chip: string; all: number; negative: number | null }>;
   hourly: boolean;
   week: Array<{ d: string; share: number | null; classified: number }>;
@@ -226,13 +229,37 @@ function Platforms({ d }: { d: OverviewData }) {
           </div>
         </div>
       ))}
-      <Link href="/competitors"
-        className={cn("press rise grid place-content-center gap-1 rounded-xl border border-dashed p-4 text-center text-[13px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
-          d.platforms.length % 2 === 0 && "hidden xl:grid")}
-        style={vars({ "--d": "460ms" })}>
-        <span className="mx-auto mb-1 flex size-9 items-center justify-center rounded-full border"><Plus className="size-4" aria-hidden /></span>
-        Compare with a competitor<span className="text-[11px] text-muted-foreground/80">See who owns the conversation</span>
-      </Link>
+      {d.rivals ? (
+        <Link href="/competitors" className="panel lift press rise grid content-between gap-3 rounded-xl p-4 text-[13px]" style={vars({ "--d": "460ms" })}
+          aria-label="Share of voice against your competitors">
+          <span className="flex items-center justify-between gap-2 text-muted-foreground">
+            <span>Share of voice</span><span className="text-[11px]">net sentiment</span>
+          </span>
+          <ul className="grid gap-1.5">
+            {d.rivals.slice(0, 4).map((r) => (
+              <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto_2.5rem] items-center gap-2 tabular-nums">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className={cn("size-1.5 shrink-0 rounded-full", r.you ? "bg-signal" : "bg-foreground/40")} aria-hidden />
+                  <span className={cn("truncate", r.you && "font-medium")}>{r.name}</span>
+                </span>
+                <span className="font-medium">{r.share === null ? "–" : `${Math.round(r.share * 100)}%`}</span>
+                <span className={cn("text-right text-[12px]", (r.net ?? 0) < 0 ? "text-signal" : "text-muted-foreground")}>
+                  {r.net === null ? "–" : `${r.net > 0 ? "+" : ""}${Math.round(r.net * 100)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Link>
+      ) : (
+        <Link href="/competitors"
+          className={cn("press rise grid place-content-center gap-1 rounded-xl border border-dashed p-4 text-center text-[13px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
+            d.platforms.length % 2 === 0 && "hidden xl:grid")}
+          style={vars({ "--d": "460ms" })}>
+          <span className="mx-auto mb-1 flex size-9 items-center justify-center rounded-full border"><Plus className="size-4" aria-hidden /></span>
+          {d.rivalCount > 0 ? <>Competitors are being collected<span className="text-[11px] text-muted-foreground/80">The comparison appears once they share a source with you</span></>
+            : <>Compare with a competitor<span className="text-[11px] text-muted-foreground/80">See who owns the conversation</span></>}
+        </Link>
+      )}
     </section>
   );
 }

@@ -102,7 +102,7 @@ export async function generateReport(
 
   let competitors: ReportData["competitors"] = null;
   try {
-    const cmp = await getCompetitorComparison(admin, { id: p.id as string, name: p.name as string, createdAt: p.created_at as string }, { from: period.start, to: period.end }, "UTC");
+    const cmp = await getCompetitorComparison(admin, { id: p.id as string, name: p.name as string, createdAt: p.created_at as string }, { from: period.start, to: period.end }, "UTC", { head: false });
     if (cmp.voice.length > 1) competitors = { sources: cmp.sources.common, rows: cmp.voice.map((v) => ({ name: v.name, isProduct: v.isProduct, mentions: v.mentions, share: v.share })) };
   } catch (e) {
     console.error(`[reports] competitor comparison failed: ${e instanceof Error ? e.message : e}`);

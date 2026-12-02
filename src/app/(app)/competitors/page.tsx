@@ -14,6 +14,7 @@ import { EmptyState, PageHeader } from "@/components/page";
 import { Badge } from "@/components/ui/primitives";
 import { BrandLogo } from "@/components/brand-logo";
 import { AddCompetitorForm, CompetitorControls, VolumeChart } from "./competitors-client";
+import { HeadToHeadSection } from "./head-to-head";
 
 export const metadata: Metadata = { title: "Competitors" };
 
@@ -141,7 +142,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
               {!anyVoice && <p className="text-[12px] text-muted-foreground">No relevant mentions for anyone in this period yet.</p>}
               <p className="text-[12px] text-muted-foreground/80">
                 Relevant mentions from {at(d.window.from.toISOString())}.
-                {d.window.clamped && " The period starts when the most recently added competitor began to be tracked, so every product is measured over the same time."}
+                {d.window.clamped && <> Counted from when the most recently added competitor began to be tracked, so every product is measured over the same days{d.competitors.some((c) => c.enabled && !c.hasHistory) ? <>. To compare further back, use <span className="text-foreground">Fetch the last {Math.min(30, plan.historyDays)} days</span> on each competitor below</> : null}.</>}
               </p>
               {d.sources.excluded.length > 0 && (
                 <details className="text-[12px] text-muted-foreground/80">
@@ -227,6 +228,11 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
           </div>
         )}
 
+        {comparable && d.head && (
+          <HeadToHeadSection head={d.head}
+            who={d.entities.map((e) => ({ id: e.id, name: e.name, you: e.id === product.id, color: e.id === product.id ? "var(--signal)" : colorOf.get(e.id)! }))} />
+        )}
+
         {/* Tracked competitors and adding new ones. */}
         <section className="grid gap-3 pt-2" aria-labelledby="tracked">
           <div className="flex flex-wrap items-end justify-between gap-2">
@@ -258,7 +264,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
                       </span>
                     </div>
                   </div>
-                  {canManage && <div className="border-t border-foreground/[0.06] pt-3"><CompetitorControls c={c} /></div>}
+                  {canManage && <div className="border-t border-foreground/[0.06] pt-3"><CompetitorControls c={c} historyDays={plan.historyDays} /></div>}
                 </li>
               ))}
             </ul>

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { alignDaily, comparableSources, comparisonWindow, shareOfVoice, summarizeSentiment, type Entity } from "./competitors.ts";
+import { alignDaily, comparableSources, comparisonWindow, headToHead, shareOfVoice, summarizeSentiment, type Entity, type HeadMention } from "./competitors.ts";
 
 const day = (s: string) => new Date(`${s}T00:00:00Z`);
 const entity = (id: string, since: string, sources: string[], isProduct = false): Entity => ({ id, name: id.toUpperCase(), isProduct, trackedSince: day(since), sources });
@@ -56,4 +56,38 @@ test("daily alignment: one row per day, zeros where an entity had nothing", () =
     { day: "2026-10-02", p: 0, c: 2 },
     { day: "2026-10-03", p: 1, c: 0 },
   ]);
+});
+
+const hm = (entityId: string, o: Partial<HeadMention> = {}): HeadMention => ({
+  entityId, sentiment: "neutral", category: "general_discussion", area: null, title: null, content: "text", url: null, source: "github", engagement: 0, ...o,
+});
+
+test("head to head: shares of each product's own mentions, best and worst only with enough data", () => {
+  const ms = [
+    ...Array.from({ length: 40 }, (_, i) => hm("a", i < 10 ? { category: "bug_report", sentiment: "negative" } : {})),
+    ...Array.from({ length: 20 }, (_, i) => hm("b", i < 2 ? { category: "bug_report", sentiment: "negative" } : {})),
+    ...Array.from({ length: 5 }, () => hm("c", { category: "bug_report" })),
+    hm("a", { category: null }), // unclassified: not counted
+  ];
+  const h = headToHead(["a", "b", "c"], ms);
+  const bugs = h.rows.find((r) => r.key === "bugs")!;
+  assert.deepEqual(bugs.cells.map((c) => [c.count, c.share]), [[10, 0.25], [2, 0.1], [5, 1]]);
+  assert.equal(bugs.best, "b"); // fewer bugs wins; c has too few mentions to be ranked
+  assert.equal(bugs.worst, "a");
+  assert.equal(h.rows.find((r) => r.key === "requests")!.best, null); // no direction, no winner
+  assert.equal(h.themes.find((t) => t.id === "a")!.classified, 40);
+});
+
+test("head to head: themes group by area, skip vague ones, and quote the most engaged mention", () => {
+  const ms = [
+    hm("a", { sentiment: "negative", area: "Rendering", title: "flicker", engagement: 1 }),
+    hm("a", { sentiment: "negative", area: "rendering", title: "tearing on resize", engagement: 9, url: "https://x.test/1" }),
+    hm("a", { category: "bug_report", area: "clipboard" }),
+    hm("a", { sentiment: "negative", area: "general" }),
+    hm("a", { sentiment: "positive", area: "speed" }),
+  ];
+  const t = headToHead(["a"], ms).themes[0]!;
+  assert.deepEqual(t.criticised.map((x) => [x.area, x.count]), [["rendering", 2], ["clipboard", 1]]);
+  assert.deepEqual(t.criticised[0]!.example, { text: "tearing on resize", url: "https://x.test/1", source: "github" });
+  assert.deepEqual(t.praised.map((x) => x.area), ["speed"]);
 });
