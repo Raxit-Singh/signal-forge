@@ -33,14 +33,17 @@ const QA: Array<{ q: string; a: React.ReactNode }> = [
     a: "Dodo Payments, our merchant of record. It charges your card, sends the invoice and handles sales tax, VAT and GST. Heardex never sees your card details.",
   },
   {
-    q: "Can I use it from Claude?",
-    a: "Yes. Every plan includes the Claude MCP connector, so you can ask Claude about your mentions and issues in plain words.",
+    q: "Can I use it from Claude, ChatGPT or Cursor?",
+    a: "Yes. Every plan includes the Heardex MCP connector, so you can ask Claude, ChatGPT, Gemini, Cursor or any app that supports MCP about your mentions and issues in plain words.",
   },
   {
     q: "What happens when someone praises my product?",
     a: "Our AI files the post under Testimonials with a link to the original, so the kind words are all in one place. These are public posts, so ask the author before using their words in your marketing.",
   },
 ];
+
+/** The plain-text questions, for the FAQ structured data on the home page. */
+export const FAQ_TEXT = QA.filter((x): x is { q: string; a: string } => typeof x.a === "string");
 
 /** After pricing: the questions people ask before they pay. Native details/summary, so it works without script. */
 export function Faq({ plans }: { plans: Plan[] }) {

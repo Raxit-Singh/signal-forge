@@ -40,7 +40,7 @@ export async function llmsText(): Promise<string> {
     "- Only new, relevant, unique public posts count as mentions. When the month's mentions run out, new ones are held and paid sources pause; there are no overage charges and plans never upgrade on their own.",
     "- Issue ranking starts from measured facts (how many people reported it, whether it is growing, whether it recurs); AI inferences such as severity are shown separately.",
     "- Payments are handled by Dodo Payments as merchant of record. Billing is monthly or yearly; cancel any time.",
-    `- Every plan includes the read-only Claude MCP connector at ${resourceUrl(base)}.`,
+    `- Every plan includes the read-only MCP connector for Claude, ChatGPT, Cursor and other AI apps at ${resourceUrl(base)}.`,
     "- Prices are in US dollars and come from the live plans:",
     ...planLines,
     "",

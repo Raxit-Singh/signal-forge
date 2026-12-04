@@ -287,7 +287,7 @@
   .hx-js .hx-rise { opacity: 1; transform: none; transition: none; }
   .hx-draw { stroke-dashoffset: 0; }
   .hx-dot, .hx-tip { opacity: 1; }
-  .hx-arrive, .hx-live, .hx-in, .hx-w, .hx-mark > *, .hx-bar, .hx-hero-cta, .hx-hero-note, .hx-auth-rise, .hx-dot-caption { animation: none; }
+  .hx-arrive, .hx-live, .hx-in, .hx-w, .hx-mark > *, .hx-bar, .hx-hero-cta, .hx-hero-note, .hx-hero-tagline, .hx-auth-rise, .hx-dot-caption { animation: none; }
   .hx-q { visibility: hidden; }
   .hx-s.is-armed:not(.is-in) .hx-w { opacity: 1; }
   .mf *, .mf-stage * { animation: none; transition: none; }
@@ -1156,6 +1156,7 @@ html.light .hx .hx-menu-panel { box-shadow: 0 24px 60px -24px rgb(30 20 10 / 0.3
 /* The first screen's action, arriving as the answer settles. */
 @keyframes hx-rise-in { from { opacity: 0; transform: translateY(16px); } }
 .hx .hx-hero-cta { height: 52px; padding: 0 30px; font-size: 17px; font-weight: 500; animation: hx-rise-in 800ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--answer) + 600ms) both; }
+.hx-hero-tagline { animation: hx-rise-in 800ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--answer) + 450ms) both; }
 .hx-hero-note { animation: hx-rise-in 800ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--answer) + 700ms) both; }
 
 /* Sign up and sign in. The app's form parts read these tokens, and are reshaped here: flat filled fields, squared buttons. */

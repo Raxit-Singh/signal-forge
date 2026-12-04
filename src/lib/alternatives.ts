@@ -118,7 +118,7 @@ export const COMPETITORS: Competitor[] = [
     different: [
       "Searches Hacker News, GitHub, Stack Overflow, DEV and app store reviews, where software users report problems.",
       "Groups mentions into ranked bugs, feature requests and complaints, instead of a feed to read through.",
-      "A Claude MCP connector on every plan: ask Claude about your mentions in plain words.",
+      "An MCP connector on every plan: ask Claude, ChatGPT or Cursor about your mentions in plain words.",
       "A free plan you can keep using, not only a trial.",
     ],
     pickThem: "You need lots of mentions cheaply, Boolean queries or client-ready white-label reports.",
@@ -265,7 +265,7 @@ export const COMPETITORS: Competitor[] = [
     different: [
       "No contract: pay monthly or yearly, and cancel any time.",
       "Public prices and a free plan.",
-      "A Claude MCP connector on every plan, not only the top ones.",
+      "An MCP connector for Claude, ChatGPT and other AI apps on every plan, not only the top ones.",
       "Ranks what users say into bugs, feature requests and complaints.",
     ],
     pickThem: "You're a PR or comms team tracking press and media worldwide.",

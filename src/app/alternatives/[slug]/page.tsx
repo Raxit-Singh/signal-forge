@@ -35,7 +35,7 @@ function heardexFacts(plans: Plan[]) {
     entry: first ? `${first.name}: ${n(first.maxKeywords)} keyword${first.maxKeywords === 1 ? "" : "s"}, ${n(first.monthlyMentionLimit)} mentions a month` : "—",
     overLimit: "No overage charges: new mentions are held until your allowance renews",
     sources: "Hacker News, GitHub, Stack Overflow, Bluesky, DEV and app store reviews on every plan; Reddit, X, LinkedIn, TikTok, Instagram, Facebook, Substack, news and the web on paid plans",
-    extras: "Mentions ranked into bugs, feature requests and complaints, competitor tracking (from Starter), daily and weekly reports, Claude MCP connector",
+    extras: "Mentions ranked into bugs, feature requests and complaints, competitor tracking (from Starter), daily and weekly reports, an MCP connector for Claude, ChatGPT and other AI apps",
     builtFor: "Software and product teams",
   };
 }

@@ -3,14 +3,15 @@ import { getUser } from "@/lib/server/session";
 import { createClient } from "@/lib/supabase/server";
 import { planFromRow, type PlanRow } from "@/lib/domain/plans";
 import { Landing } from "@/components/landing/landing";
+import { FAQ_TEXT } from "@/components/landing/faq";
 import { INDEXED, SOCIAL_LINKS } from "@/lib/marketing";
 import { homeStructuredData, jsonLdScript } from "@/lib/structured-data";
 import { publicEnv } from "@/lib/env";
 
 // Search title (about 50 characters, so Google shows it whole) leads with what people search for; the
 // description stays under 155 characters.
-const TITLE = "Heardex – Product Mention & User Feedback Tracking";
-const DESCRIPTION = "Track what people say about your product on Reddit, Hacker News, GitHub and app stores. Heardex sorts every mention into bugs, requests and praise.";
+const TITLE = "Heardex | Social Listening Software for Product Teams";
+const DESCRIPTION = "Track product mentions across social platforms, forums and the web. Heardex turns feedback into ranked issues.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -34,8 +35,14 @@ export default async function Home() {
     sameAs: SOCIAL_LINKS.map((l) => l.href),
     description: DESCRIPTION,
   });
+  // The same questions and answers visitors read in the FAQ section, so the two never drift apart.
+  const faq = {
+    "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: FAQ_TEXT.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faq) }} />
       {/* For search engines and AI models: what Heardex is and who runs it. A data block, so the CSP doesn't apply. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(ld) }} />
       <Landing signedIn={Boolean(user)} plans={plans} />

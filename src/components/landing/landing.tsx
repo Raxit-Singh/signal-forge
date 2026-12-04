@@ -52,7 +52,8 @@ export function Landing({ signedIn, plans }: { signedIn: boolean; plans: Plan[] 
               <Words text="We hear what people say about your product." breakAfter={4} />
             </span>
           </h1>
-          <Link href={start.href} className="hx-nav is-primary hx-fill hx-hero-cta mt-9">{start.label}</Link>
+          <p className="hx-hero-tagline mt-6 text-[clamp(15px,1.3vw,19px)] text-[var(--muted)]">Social listening software for product teams.</p>
+          <Link href={start.href} className="hx-nav is-primary hx-fill hx-hero-cta mt-7">{start.label}</Link>
           {!signedIn && <p className="hx-hero-note mt-2.5 text-[12px] text-[var(--muted)]">{start.href === "/signup" ? "No credit card required" : "In private testing · opening soon"}</p>}
         </section>
       </div>
