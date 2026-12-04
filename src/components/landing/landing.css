@@ -250,7 +250,7 @@
 .s2 .mf-caret { visibility: hidden; }
 @keyframes mf-blink { 50% { opacity: 0; } }
 .mf-post-foot { display: flex; align-items: center; justify-content: space-between; font-size: 1.7cqw; }
-.mf-send { padding: 0.8cqw 2.6cqw; border-radius: 99cqw; background: #ff4500; color: #fff; font-weight: 600; transition: transform 120ms ease, filter 120ms ease; }
+.mf-send { padding: 0.8cqw 2.6cqw; border-radius: 99cqw; background: #d63a00; color: #fff; /* Reddit orange, darkened so white text passes 4.5:1 */ font-weight: 600; transition: transform 120ms ease, filter 120ms ease; }
 .s2 .mf-send { transform: scale(0.9); filter: brightness(1.2); }
 .mf-scan { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, #ff450040 70%, #ff4500cc 100%); transform: translateY(-100%); opacity: 0; pointer-events: none; }
 .s3 .mf-scan { animation: mf-scan 600ms cubic-bezier(0.5, 0, 0.5, 1) both; }
