@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { RedFlow } from "./red-flow";
 
@@ -396,8 +396,12 @@ function CanvasScene({ kind, className, enterAt }: { kind: Exclude<BackgroundKin
   return <canvas ref={canvas} className={className} aria-hidden />;
 }
 
-/** Shows the background named by ?bg= (eclipse by default). */
+/** Shows the background named by ?bg= (eclipse by default). The query is read in the browser, so the cached page renders eclipse. */
 export function HeroBackground({ className }: { className?: string }) {
+  return <Suspense fallback={<CanvasScene kind="eclipse" className={className} />}><AskedBackground className={className} /></Suspense>;
+}
+
+function AskedBackground({ className }: { className?: string }) {
   const asked = useSearchParams().get("bg") as BackgroundKind | null;
   const kind = asked && KINDS.includes(asked) ? asked : "eclipse";
   return kind === "smoke" ? <RedFlow className={className} /> : <CanvasScene key={kind} kind={kind} className={className} />;
