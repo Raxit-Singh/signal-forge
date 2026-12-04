@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ResetPasswordForm } from "../(auth)/auth-forms";
@@ -8,6 +9,7 @@ export const metadata: Metadata = { title: "Choose a new password" };
 
 // Reached after /auth/confirm verified a recovery link (which signs the user in).
 export default async function ResetPasswordPage() {
+  await connection(); // per request: the page carries a CSP nonce (src/lib/csp.ts)
   const user = await getUser();
   if (!user) redirect("/forgot-password?error=link_expired");
   return (

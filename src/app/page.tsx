@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { getUser } from "@/lib/server/session";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { planFromRow, type PlanRow } from "@/lib/domain/plans";
 import { Landing } from "@/components/landing/landing";
 import { FAQ_TEXT } from "@/components/landing/faq";
@@ -22,13 +21,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", site: "@heardexhq", title: TITLE, description: DESCRIPTION },
 };
 
+// Built once and served from the cache; rebuilt at most hourly so price changes show up. Who is visiting is
+// worked out in the browser (src/components/marketing/signed-in.tsx), not here.
+export const revalidate = 3600;
+
 export default async function Home() {
-  const supabase = await createClient();
   // The public plans, as the billing page lists them; if they can't be read the page simply has no pricing.
-  const [user, { data: rows }] = await Promise.all([
-    getUser(),
-    supabase.from("plans").select("*").eq("is_public", true).order("sort_order"),
-  ]);
+  const { data: rows } = await createPublicClient().from("plans").select("*").eq("is_public", true).order("sort_order");
   const plans = (rows ?? []).map((r) => planFromRow(r as PlanRow)).filter((p) => !p.retired);
   const ld = homeStructuredData(publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, ""), {
     plans,
@@ -45,7 +44,7 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faq) }} />
       {/* For search engines and AI models: what Heardex is and who runs it. A data block, so the CSP doesn't apply. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(ld) }} />
-      <Landing signedIn={Boolean(user)} plans={plans} />
+      <Landing plans={plans} />
     </>
   );
 }

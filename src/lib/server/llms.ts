@@ -74,6 +74,7 @@ export async function llmsText(): Promise<string> {
     "",
     "## Optional",
     "",
+    link("/about", "About", "why Heardex exists and who runs it"),
     link("/legal/terms", "Terms of Service"),
     link("/legal/privacy", "Privacy Policy"),
     link("/legal/refunds", "Refund policy", `a first payment can be refunded within ${LEGAL.refundDays} days`),

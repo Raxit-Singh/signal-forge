@@ -4,7 +4,7 @@
 // Markdown for agents that ask for it), never a sign-in redirect, so nobody probing the site is told every path is there.
 
 /** Pages anyone can open. Each also covers the paths under it. */
-export const PUBLIC_PREFIXES = ["/login", "/signup", "/early-access", "/forgot-password", "/auth", "/legal", "/alternatives", "/docs", "/blog", "/product"] as const;
+export const PUBLIC_PREFIXES = ["/login", "/signup", "/early-access", "/forgot-password", "/auth", "/legal", "/alternatives", "/docs", "/blog", "/product", "/about"] as const;
 
 /** Machine-readable files anyone can fetch (exact paths). */
 export const PUBLIC_FILES = ["/openapi.json", "/index.md", "/llms.txt", "/robots.txt", "/sitemap.xml", "/opengraph-image"] as const;

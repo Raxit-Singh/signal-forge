@@ -14,11 +14,13 @@ import { ScrollMagnet } from "@/components/marketing/scroll-magnet";
 import { Words } from "./words";
 import "./landing.css";
 import { signedOutStart } from "@/lib/early-access";
+import { SignedOutOnly, StartLink } from "@/components/marketing/signed-in";
 
 
 
-export function Landing({ signedIn, plans }: { signedIn: boolean; plans: Plan[] }) {
-  const start = signedIn ? { href: "/overview", label: "Open dashboard" } : signedOutStart();
+/** Built once for a signed-out visitor; the calls to action switch to the dashboard in the browser (signed-in.tsx). */
+export function Landing({ plans }: { plans: Plan[] }) {
+  const start = signedOutStart();
 
   return (
     <div className={`hx relative ${switzer.className}`}>
@@ -53,8 +55,8 @@ export function Landing({ signedIn, plans }: { signedIn: boolean; plans: Plan[] 
             </span>
           </h1>
           <p className="hx-hero-tagline mt-6 text-[clamp(15px,1.3vw,19px)] text-[var(--muted)]">Social listening software for product teams.</p>
-          <Link href={start.href} className="hx-nav is-primary hx-fill hx-hero-cta mt-7">{start.label}</Link>
-          {!signedIn && <p className="hx-hero-note mt-2.5 text-[12px] text-[var(--muted)]">{start.href === "/signup" ? "No credit card required" : "In private testing · opening soon"}</p>}
+          <StartLink start={start} className="hx-nav is-primary hx-fill hx-hero-cta mt-7" />
+          <SignedOutOnly><p className="hx-hero-note mt-2.5 text-[12px] text-[var(--muted)]">{start.href === "/signup" ? "No credit card required" : "In private testing · opening soon"}</p></SignedOutOnly>
         </section>
       </div>
       </div>

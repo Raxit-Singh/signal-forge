@@ -2,11 +2,14 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { Mark } from "@/components/app-shell/sidebar";
 import { requireUser } from "@/lib/server/session";
+import { getTimeZone } from "@/lib/server/timezone";
+import { TimeZoneProvider } from "@/components/time";
 import { signOutAction } from "../(auth)/actions";
 
 export default async function OnboardingLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const [user, tz] = await Promise.all([requireUser(), getTimeZone()]);
   return (
+    <TimeZoneProvider tz={tz}>
     <div className="relative flex min-h-dvh flex-col overflow-x-hidden">
       {/* A soft red dawn behind the header; the grain comes from the body. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_100%_at_50%_0%,color-mix(in_oklab,var(--signal)_13%,transparent),transparent_70%)]" aria-hidden />
@@ -27,5 +30,6 @@ export default async function OnboardingLayout({ children }: { children: React.R
         <div className="w-full max-w-[760px]">{children}</div>
       </main>
     </div>
+    </TimeZoneProvider>
   );
 }

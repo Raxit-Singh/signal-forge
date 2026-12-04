@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignedOutOnly, StartLink } from "@/components/marketing/signed-in";
 import { LEGAL } from "@/lib/legal";
 import { SITE_SECTIONS, SOCIAL_LINKS } from "@/lib/marketing";
 import { HeardexMark } from "./hero";
@@ -33,8 +34,8 @@ export function Outro({ start }: { start: { href: string; label: string } }) {
               We hear what people say about your product.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <Link href={start.href} className="hx-end-cta hx-rise hx-fill">{start.label}</Link>
-              {start.href !== "/overview" && <Link href="/login" className="hx-end-signin">Sign in</Link>}
+              <StartLink start={start} className="hx-end-cta hx-rise hx-fill" />
+              <SignedOutOnly start={start}><Link href="/login" className="hx-end-signin">Sign in</Link></SignedOutOnly>
             </div>
           </div>
           {SITE_SECTIONS.map((section) => (

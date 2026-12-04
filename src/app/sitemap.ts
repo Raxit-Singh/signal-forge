@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/", 1),
     ...PRODUCT_PAGES.map((p) => page(`/product/${p.slug}`, 0.9)),
     ...DOCS.map((d) => page(d.slug ? `/docs/${d.slug}` : "/docs", 0.7)),
+    page("/about", 0.5),
     page("/blog", 0.6),
     ...POSTS.map((p) => page(`/blog/${p.slug}`, 0.6, p.date)),
     page("/alternatives", 0.7),

@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { CONSENT_COOKIE, parseConsent, withConsent } from "@/lib/consent";
 import { hasEarlyAccess } from "@/lib/early-access";
+import { contentSecurityPolicy, usesNonce } from "@/lib/csp";
 import { apiNotFound, isApiPath, isAppPath, isPublicPath, notFoundMarkdown, prefersMarkdown } from "@/lib/routes";
 
 // Next.js 16 "proxy" (formerly middleware). Refreshes the Supabase session
@@ -11,34 +12,6 @@ import { apiNotFound, isApiPath, isAppPath, isPublicPath, notFoundMarkdown, pref
 
 // Design samples: sample data only, and the page returns 404 in production.
 const PROTOTYPES = process.env.NODE_ENV !== "production";
-
-/**
- * Content Security Policy with a fresh nonce per request: only Next's own scripts
- * (which carry the nonce) run. Inline style attributes are allowed (charts use
- * them); forms may only lead to Heardex and the sign-in / payment
- * pages it redirects to.
- */
-function contentSecurityPolicy(nonce: string): string {
-  const dev = process.env.NODE_ENV === "development";
-  const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const supabaseWs = supabase.replace(/^http/, "ws");
-  return [
-    "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data: https:",
-    "font-src 'self' data:",
-    `connect-src 'self' ${supabase} ${supabaseWs}`,
-    // Sentry's error replay compresses recordings in a worker it starts from a blob.
-    "worker-src 'self' blob:",
-    "frame-src 'none'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    `form-action 'self' ${supabase} https://accounts.google.com https://github.com https://x.com https://twitter.com https://api.x.com https://api.twitter.com https://*.dodopayments.com`,
-    "frame-ancestors 'none'",
-    ...(dev ? [] : ["upgrade-insecure-requests"]),
-  ].join("; ");
-}
 
 export async function proxy(request: NextRequest) {
   // The production deployment's old *.vercel.app address sends visitors to heardex.com (previews keep their own).
@@ -78,12 +51,15 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const csp = contentSecurityPolicy(nonce);
+  // The app and sign-in pages get a fresh nonce; public pages, which may be cached, can't carry one (src/lib/csp.ts).
+  const nonce = usesNonce(path) ? Buffer.from(crypto.randomUUID()).toString("base64") : null;
+  const csp = contentSecurityPolicy({ nonce, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", dev: process.env.NODE_ENV === "development" });
   // Next reads the nonce from the request's CSP header and applies it to its scripts.
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("Content-Security-Policy", csp);
+  if (nonce) {
+    requestHeaders.set("x-nonce", nonce);
+    requestHeaders.set("Content-Security-Policy", csp);
+  }
   const next = () => NextResponse.next({ request: { headers: requestHeaders } });
   let response = next();
 

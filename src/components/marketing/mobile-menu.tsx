@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useSignedIn } from "./signed-in";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { SITE_SECTIONS } from "@/lib/marketing";
 
 /** The top bar's menu on phones and small tablets, where the wide links are hidden: a panel that drops from the bar. The footer's categories, each a row that opens to show its links, one open at a time. */
-export function MobileMenu({ signIn }: { signIn: boolean }) {
+export function MobileMenu({ signIn: signedOut }: { signIn: boolean }) {
+  const signIn = signedOut && !useSignedIn();
   const id = useId();
   const path = usePathname();
   // Open for the page it was opened on, so it closes on navigation; also on Escape or growing past the breakpoint.

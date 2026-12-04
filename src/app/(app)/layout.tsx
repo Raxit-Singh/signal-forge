@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getActiveProduct, getProducts, getWorkspaces, getWorkspaceUsage, hasRole, requireWorkspace } from "@/lib/server/session";
 import { UsageBanner } from "@/components/usage-banner";
 import { getTimeZone } from "@/lib/server/timezone";
+import { TimeZoneProvider } from "@/components/time";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { Topbar, type ShellNotification } from "@/components/app-shell/topbar";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
@@ -62,7 +63,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const shellWorkspaces = workspaces.map((w) => ({ id: w.id, name: w.name, role: w.role }));
   const current = { id: workspace.id, name: workspace.name, role: workspace.role };
 
+  const tz = await getTimeZone();
   return (
+    <TimeZoneProvider tz={tz}>
     <RealtimeProvider key={workspace.id} workspaceId={workspace.id} productId={activeProduct?.id ?? null}>
     <MotionProvider>
     <div className="flex min-h-dvh">
@@ -88,7 +91,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           />
         </Suspense>
         <main id="main" className="mx-auto w-full max-w-[1480px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="print:hidden"><UsageBanner usage={usage} tz={await getTimeZone()} /></div>
+          <div className="print:hidden"><UsageBanner usage={usage} tz={tz} /></div>
           {children}
         </main>
       </div>
@@ -98,5 +101,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <ProductTour autoStart={Boolean(activeProduct) && profileRes.data !== null && !(profileRes.data as { tour_completed_at: string | null }).tour_completed_at} />
     </MotionProvider>
     </RealtimeProvider>
+    </TimeZoneProvider>
   );
 }

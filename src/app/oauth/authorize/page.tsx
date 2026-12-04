@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -40,6 +41,7 @@ function Problem({ text }: { text: string }) {
 }
 
 export default async function AuthorizePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await connection(); // per request: the page carries a CSP nonce (src/lib/csp.ts)
   const sp = await searchParams;
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/oauth/authorize?${new URLSearchParams(sp as Record<string, string>).toString()}`)}`);

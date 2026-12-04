@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { headers } from "next/headers";
 import { CookieBanner } from "@/components/cookie-banner";
 import { ThemeProvider } from "@/components/theme-provider";
-import { TimeZoneProvider } from "@/components/time";
-import { getTimeZone } from "@/lib/server/timezone";
 import { publicEnv } from "@/lib/env";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display: "swap" });
@@ -31,12 +29,15 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Per-request CSP nonce from the proxy (next-themes injects one inline script).
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const tz = await getTimeZone();
+// Reads nothing from the request (no cookies, headers or nonce), so public pages can be built once and cached. The
+// time zone is provided by the app's own layouts; the theme script is ours, allowed by its hash (src/lib/csp.ts).
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
+      <head>
+        {/* Before paint. next-themes' own copy is switched off below (its text changes with bundling, ours doesn't). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <a
           href="#main"
@@ -44,8 +45,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           Skip to content
         </a>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange nonce={nonce}>
-          <TimeZoneProvider tz={tz}>{children}</TimeZoneProvider>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange scriptProps={{ type: "text/plain" }}>
+          {children}
           <CookieBanner />
         </ThemeProvider>
       </body>

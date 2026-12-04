@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useStart } from "@/components/marketing/signed-in";
 import { useRef, useState } from "react";
 import NumberFlow from "@number-flow/react";
 import { formatPrice, intervalPrice, type BillingInterval, type Plan } from "@/lib/domain/plans";
@@ -23,7 +24,8 @@ function lines(p: Plan) {
 }
 
 /** After the story: the plans, side by side, monthly or yearly. The one that tracks competitors is lit. */
-export function Pricing({ plans, start }: { plans: Plan[]; start: { href: string; label: string } }) {
+export function Pricing({ plans, start: signedOut }: { plans: Plan[]; start: { href: string; label: string } }) {
+  const start = useStart(signedOut);
   const [interval, setBilling] = useState<BillingInterval>("month");
   const grid = useRef<HTMLOListElement>(null);
   const frame = useRef(0);

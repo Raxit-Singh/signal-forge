@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createHash } from "node:crypto";
@@ -19,6 +20,7 @@ const ROLE_TEXT: Record<string, string> = {
 };
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+  await connection(); // per request: the page carries a CSP nonce (src/lib/csp.ts)
   const { token } = await params;
   const valid = /^[A-Za-z0-9_-]{43}$/.test(token);
   const user = await getUser(); // the proxy sends signed-out visitors to sign in (or sign up) and back here
