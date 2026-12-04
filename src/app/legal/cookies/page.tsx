@@ -3,7 +3,11 @@ import Link from "next/link";
 import { CookieSettingsButton } from "@/components/cookie-banner";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Cookie Policy" };
+export const metadata: Metadata = {
+  title: "Cookie Policy",
+  description: "Which cookies Heardex uses and why. There are no advertising, analytics or tracking cookies.",
+  alternates: { canonical: "/legal/cookies" },
+};
 
 // Every cookie and browser-storage item the site sets. Keep in step with the code that sets them:
 // Supabase sign-in (src/lib/supabase), sf_ws and sf_product (src/app/actions/workspace.ts, product.ts, members.ts),

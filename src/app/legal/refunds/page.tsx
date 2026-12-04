@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Refund and Cancellation Policy" };
+export const metadata: Metadata = {
+  title: "Refund and Cancellation Policy",
+  description: `How to cancel Heardex and when a first payment can be refunded (within ${LEGAL.refundDays} days).`,
+  alternates: { canonical: "/legal/refunds" },
+};
 
 export default function RefundsPage() {
   const { product, email, refundDays, replyDays } = LEGAL;

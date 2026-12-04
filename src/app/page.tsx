@@ -31,7 +31,7 @@ export default async function Home() {
   ]);
   const plans = (rows ?? []).map((r) => planFromRow(r as PlanRow)).filter((p) => !p.retired);
   const ld = homeStructuredData(publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, ""), {
-    plans: plans.filter((p) => p.priceCentsMonthly > 0),
+    plans,
     sameAs: SOCIAL_LINKS.map((l) => l.href),
     description: DESCRIPTION,
   });

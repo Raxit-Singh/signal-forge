@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "What data Heardex collects, which providers process it, how long it is kept and how to request access or deletion.",
+  alternates: { canonical: "/legal/privacy" },
+};
 
 export default function PrivacyPage() {
   const { product, operator, country, email } = LEGAL;

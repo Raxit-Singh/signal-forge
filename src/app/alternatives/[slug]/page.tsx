@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageJsonLd } from "@/components/json-ld";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -16,8 +17,17 @@ export const dynamicParams = false;
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const c = competitor((await params).slug);
   if (!c) return {};
-  return { title: { absolute: `${c.name} alternative: Heardex vs ${c.name}` }, description: c.summary };
+  return { title: { absolute: `${c.name} Alternative: Heardex vs ${c.name}` }, description: DESCRIPTIONS[c.slug] ?? c.summary, alternates: { canonical: `/alternatives/${c.slug}` } };
 }
+
+// Search descriptions for comparisons whose summary runs past about 160 characters; the page copy is unchanged.
+const DESCRIPTIONS: Record<string, string> = {
+  octolens: "Octolens is broad social listening with an API and webhooks. Heardex turns mentions into ranked bugs, requests and complaints for product teams.",
+  awario: "Awario offers high mention volumes and Boolean search. Heardex trades volume for product focus: developer sources and mentions sorted into issues.",
+  hootsuite: "Hootsuite is social media management with listening on higher tiers. Heardex is a listening tool built for product teams.",
+  brand24: "Brand24 covers consumer channels for marketing and PR. Heardex focuses on what users say about software, from a lower entry price.",
+  meltwater: "Meltwater sells media intelligence on annual contracts. Heardex is self-serve, month to month if you like, and built for product feedback.",
+};
 
 const n = (v: number) => v.toLocaleString("en-US");
 
@@ -60,6 +70,8 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
 
   return (
     <article className="hx-frame mx-auto max-w-[1560px] pb-[clamp(96px,14vh,160px)]">
+      <PageJsonLd kind="page" path={`/alternatives/${c.slug}`} name={`${c.name} alternative: Heardex vs ${c.name}`} description={DESCRIPTIONS[c.slug] ?? c.summary}
+        crumbs={[{ name: "Alternatives", path: "/alternatives" }, { name: `Heardex vs ${c.name}`, path: `/alternatives/${c.slug}` }]} />
       <PageHero sky="venn" eyebrow={<><Link href="/alternatives" className="hx-link text-[var(--muted)]">Alternatives</Link> <span className="text-[var(--muted)]">/</span> {c.name}</>}
         title={`Heardex vs ${c.name}`} lede={c.summary}>
         {c.notice && <p role="note" className="max-w-[70ch] rounded-xl border border-[rgb(255_59_47/0.45)] bg-[rgb(255_59_47/0.08)] px-5 py-4 text-[15px]">{c.notice}</p>}

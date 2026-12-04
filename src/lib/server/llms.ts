@@ -25,7 +25,7 @@ export async function llmsText(): Promise<string> {
     const price = p.priceCentsMonthly
       ? `${formatPrice(p.priceCentsMonthly, p.currency)}/month${p.priceCentsYearly ? ` or ${formatPrice(intervalPrice(p, "year").perMonthCents, p.currency)}/month billed yearly` : ""}`
       : "free, no card";
-    return `- ${p.name}: ${price}; ${n(p.maxKeywords)} keyword${p.maxKeywords === 1 ? "" : "s"}, ${n(p.monthlyMentionLimit)} mentions a month, ${n(p.historyDays)} days of history${p.maxCompetitorsPerProduct ? `, up to ${p.maxCompetitorsPerProduct} competitors per product` : ""}`;
+    return `- ${p.name}: ${price}; ${n(p.maxKeywords)} keyword${p.maxKeywords === 1 ? "" : "s"}, ${n(p.monthlyMentionLimit)} mentions a month, ${n(p.historyDays)} days of history${p.maxCompetitorsPerProduct ? `, up to ${p.maxCompetitorsPerProduct} competitor${p.maxCompetitorsPerProduct === 1 ? "" : "s"} per product` : ""}`;
   });
 
   const text = [

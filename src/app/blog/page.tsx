@@ -3,10 +3,16 @@ import Link from "next/link";
 import { BLOG_CATEGORIES, POSTS, formatPostDate, type BlogCategory } from "@/content/blog";
 import { PageHero } from "@/components/marketing/page-hero";
 
-export const metadata: Metadata = {
-  title: { absolute: "Heardex blog: listening to what users say" },
-  description: "Guides and notes on finding, sorting and acting on what people say about your software.",
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ category?: string }> }): Promise<Metadata> {
+  // A category is a filtered view of this page: point search engines at /blog and keep the filter out of the index.
+  const filtered = Boolean((await searchParams).category);
+  return {
+    title: { absolute: "Heardex blog: listening to what users say" },
+    description: "Guides and notes on finding, sorting and acting on what people say about your software.",
+    alternates: { canonical: "/blog" },
+    ...(filtered ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 export default async function BlogIndex({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const asked = (await searchParams).category;

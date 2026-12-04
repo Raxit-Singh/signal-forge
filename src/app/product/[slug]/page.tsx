@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageJsonLd } from "@/components/json-ld";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -21,8 +22,30 @@ export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = productPage((await params).slug);
-  return p ? { title: { absolute: `${p.eyebrow} · Heardex` }, description: p.lede } : {};
+  if (!p) return {};
+  const m = META[p.slug];
+  return { title: { absolute: m?.title ?? `${p.eyebrow} · Heardex` }, description: m?.description ?? p.lede, alternates: { canonical: `/product/${p.slug}` } };
 }
+
+// Search titles and descriptions (about 60 and 160 characters); the page's own copy stays as written.
+const META: Record<string, { title: string; description: string }> = {
+  "feedback-intelligence": {
+    title: "Feedback Intelligence: Ranked Product Issues · Heardex",
+    description: "Heardex sorts mentions into bugs, requests and complaints, groups repeats into one issue and ranks them, so the biggest problem is on top.",
+  },
+  "smart-monitoring": {
+    title: "Smart Monitoring of Product Mentions · Heardex",
+    description: "Busy platforms are checked often and quiet ones less, so you hear about product mentions quickly without paying for empty searches.",
+  },
+  "competitor-tracking": {
+    title: "Competitor Tracking and Share of Voice · Heardex",
+    description: "Add a competitor by name and Heardex follows it on the same platforms as your product: how much it's discussed and what people praise or criticise.",
+  },
+  mcp: {
+    title: "Heardex MCP: Product Feedback in Claude and ChatGPT",
+    description: "Connect Heardex to Claude, ChatGPT, Gemini, Cursor or VS Code and ask about your product feedback and issues in plain words.",
+  },
+};
 
 // The demo Heardex screen each product page opens with.
 const DEMO: Record<string, DemoKind> = {
@@ -53,6 +76,8 @@ export default async function ProductFeaturePage({ params }: { params: Promise<{
 
   return (
     <article className="hx-frame mx-auto max-w-[1560px] pb-[clamp(96px,14vh,160px)]">
+      <PageJsonLd kind="page" path={`/product/${p.slug}`} name={META[p.slug]?.title.replace(/ · Heardex$/, "") ?? p.eyebrow}
+        description={META[p.slug]?.description ?? p.lede} crumbs={[{ name: p.eyebrow, path: `/product/${p.slug}` }]} />
       <PageHero sky={SKIES[p.slug] ?? "pulse"} eyebrow={p.eyebrow} title={p.title} lede={p.lede}>
         <div className="flex flex-wrap gap-2">
           <Link href={signedOutStart().href} className="hx-nav is-primary">{signedOutStart().label}</Link>

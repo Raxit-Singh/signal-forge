@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageJsonLd } from "@/components/json-ld";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { POSTS, formatPostDate, postBySlug } from "@/content/blog";
@@ -13,8 +14,19 @@ export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = postBySlug((await params).slug);
-  return p ? { title: { absolute: `${p.title} · Heardex` }, description: p.description, openGraph: { type: "article", publishedTime: p.date, title: p.title, description: p.description } } : {};
+  if (!p) return {};
+  const title = SEO_TITLES[p.slug] ?? p.title;
+  return {
+    title: { absolute: `${title} · Heardex` }, description: p.description, alternates: { canonical: `/blog/${p.slug}` },
+    openGraph: { type: "article", publishedTime: p.date, title: p.title, description: p.description },
+  };
 }
+
+// Shorter search titles for posts whose headline is too long for a results page (about 60 characters).
+const SEO_TITLES: Record<string, string> = {
+  "turn-reddit-and-hacker-news-complaints-into-a-bug-list": "Turn Reddit and HN Complaints into a Bug List",
+  "where-software-users-report-problems": "Where Software Users Report Problems",
+};
 
 export default async function BlogPost({ params }: { params: Promise<{ slug: string }> }) {
   const p = postBySlug((await params).slug);
@@ -22,6 +34,8 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
   const more = POSTS.filter((x) => x.slug !== p.slug).slice(0, 2);
   return (
     <article className="hx-frame mx-auto max-w-[1560px] pb-[clamp(96px,14vh,160px)]">
+      <PageJsonLd kind="post" path={`/blog/${p.slug}`} name={p.title} description={p.description} datePublished={p.date} section={p.category}
+        crumbs={[{ name: "Blog", path: "/blog" }, { name: p.title, path: `/blog/${p.slug}` }]} />
       <div className="mx-auto max-w-[760px]">
         <PageHero sky="threads" size="lg" className="!pb-[clamp(72px,10vh,120px)]"
           eyebrow={<><Link href="/blog" className="hx-link text-[var(--muted)]">Blog</Link> <span className="text-[var(--muted)]">/</span> <Link href={`/blog?category=${p.category.toLowerCase()}`} className="hx-link">{p.category}</Link></>}

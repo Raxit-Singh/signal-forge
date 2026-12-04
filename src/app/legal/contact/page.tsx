@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = {
+  title: "Contact Heardex Support",
+  description: `Email Heardex support for help, billing, refunds or privacy requests. We reply within ${LEGAL.replyDays} business days.`,
+  alternates: { canonical: "/legal/contact" },
+};
 
 export default function ContactPage() {
   const { product, operator, country, address, email, replyDays } = LEGAL;

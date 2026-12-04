@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Terms of Service" };
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description: "The terms for using Heardex: accounts, plans and billing, acceptable use, liability and cancellation.",
+  alternates: { canonical: "/legal/terms" },
+};
 
 export default function TermsPage() {
   const { product, operator, country, email } = LEGAL;

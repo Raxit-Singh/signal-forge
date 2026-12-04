@@ -37,3 +37,20 @@ test("script text can't close the element", () => {
   assert.equal(jsonLdScript({ a: "</script><b>" }).includes("<"), false);
   assert.deepEqual(JSON.parse(jsonLdScript({ a: "</script>" })), { a: "</script>" });
 });
+
+test("inner page: web page, article and breadcrumbs tied to the home page's nodes", async () => {
+  const { pageStructuredData } = await import("./structured-data.ts");
+  const ld = pageStructuredData("https://www.heardex.com", {
+    path: "/blog/x", name: "X", description: "About x", kind: "post", datePublished: "2026-11-04", section: "Guides",
+    crumbs: [{ name: "Blog", path: "/blog" }, { name: "X", path: "/blog/x" }],
+  });
+  const [page, article, crumbs] = ld["@graph"] as Array<Record<string, unknown>>;
+  assert.equal(page!["@type"], "WebPage");
+  assert.deepEqual(page!.isPartOf, { "@id": "https://www.heardex.com/#website" });
+  assert.equal(article!["@type"], "BlogPosting");
+  assert.equal(article!.datePublished, "2026-11-04");
+  assert.deepEqual((crumbs!.itemListElement as Array<{ item: string }>).map((c) => c.item),
+    ["https://www.heardex.com/", "https://www.heardex.com/blog", "https://www.heardex.com/blog/x"]);
+  const plain = pageStructuredData("https://www.heardex.com", { path: "/alternatives", name: "A", description: "B", kind: "page", crumbs: [] });
+  assert.equal((plain["@graph"] as unknown[]).length, 2); // no article for a plain page
+});
