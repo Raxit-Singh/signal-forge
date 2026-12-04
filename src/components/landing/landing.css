@@ -171,7 +171,7 @@
 /* Heardex starts at --hx0/--hy0 (mention-flight.tsx) and moves to the floor's centre with the turn; Reddit keeps its
    place beside it (--vx/--vy), where the network's own Reddit appears. */
 .mf-floor { --hx0: 64; --hy0: 36; --vx: -46; --vy: -10; }
-.mf-base.is-heardex, .nx { left: calc((var(--hx0) + (50 - var(--hx0)) * var(--c)) * 1cqw); top: calc((var(--hy0) + (35 - var(--hy0)) * var(--c)) * 1cqw); }
+.mf-base.is-heardex { left: calc((var(--hx0) + (50 - var(--hx0)) * var(--c)) * 1cqw); top: calc((var(--hy0) + (35 - var(--hy0)) * var(--c)) * 1cqw); }
 .mf-base.is-reddit { left: calc((var(--hx0) + (50 - var(--hx0)) * var(--c) + var(--vx)) * 1cqw); top: calc((var(--hy0) + (35 - var(--hy0)) * var(--c) + var(--vy)) * 1cqw); opacity: clamp(0, calc(1 - var(--c) * 2.5), 1); }
 .mf-glow { position: absolute; left: -16cqw; top: -16cqw; width: 32cqw; height: 32cqw; border-radius: 50%; background: radial-gradient(closest-side, #ff3b2f55, transparent); opacity: 0.35; transition: opacity 600ms ease; }
 .is-reddit .mf-glow { background: radial-gradient(closest-side, #ff450066, transparent); }
@@ -314,7 +314,9 @@
 /* The plane sits on the floor at Heardex (moving with it), screen-sized and shrunk by --shrink (set by the scene). */
 .nx {
   --g: 0; position: absolute;
-  translate: -50% -50%; scale: var(--shrink, 1); transform-style: preserve-3d; pointer-events: none; font-size: 12px; line-height: 1.35; letter-spacing: -0.01em; }
+  /* Placed with translate, not left/top, so following Heardex never counts as a layout shift. */
+  left: 0; top: 0;
+  translate: calc((var(--hx0) + (50 - var(--hx0)) * var(--c)) * 1cqw - 50%) calc((var(--hy0) + (35 - var(--hy0)) * var(--c)) * 1cqw - 50%); scale: var(--shrink, 1); transform-style: preserve-3d; pointer-events: none; font-size: 12px; line-height: 1.35; letter-spacing: -0.01em; }
 .nx-fill { position: absolute; inset: 0; transform-style: preserve-3d; }
 .nx-fill::before {
   content: ""; position: absolute; inset: 0; opacity: clamp(0, calc((var(--c) - 0.55) * 3), 1);
