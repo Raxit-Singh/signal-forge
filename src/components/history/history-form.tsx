@@ -7,7 +7,7 @@ import { Input, Label } from "@/components/ui/primitives";
 import { idle } from "@/lib/action-state";
 import { startHistoricalSearchAction } from "@/app/actions/history";
 import {
-  DEFAULT_HISTORY_MODE, HISTORY_OPTIONS, earliestStart, formatDay, historyWarnings, resolveHistoryRange, type HistoryMode,
+  DEFAULT_HISTORY_MODE, HISTORY_OPTIONS, earliestStart, launchAvailable, formatDay, historyWarnings, resolveHistoryRange, type HistoryMode,
 } from "@/lib/domain/history";
 import type { KeywordRisk } from "@/lib/domain/keyword-risk";
 import { cn } from "@/lib/utils";
@@ -53,7 +53,7 @@ export function HistoryForm(p: HistoryFormProps) {
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-[14px] font-medium">How far back should we look?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          {HISTORY_OPTIONS.map((o) => {
+          {HISTORY_OPTIONS.filter((o) => o.mode !== "launch" || launchAvailable(p.planHistoryDays)).map((o) => {
             const tooFar = o.days !== undefined && o.days > p.planHistoryDays;
             return (
               <label

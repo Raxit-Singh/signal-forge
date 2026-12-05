@@ -2,7 +2,7 @@
 //
 // The customer chooses how far back Heardex searches when a product is
 // added. The range ends when the search starts; ongoing monitoring covers
-// everything after. The plan's history window (Free 30 days, Pro 365, Scale 730)
+// everything after. The plan's history window (Free 30 days, Starter 90, Pro 365, Scale 730)
 // bounds how far back a search may start; sources that can't reach that far are
 // reported per platform, never filled in.
 
@@ -25,6 +25,13 @@ export const HISTORY_OPTIONS: HistoryOption[] = [
 ];
 
 export const DEFAULT_HISTORY_MODE: HistoryMode = "30d";
+/**
+ * "Since product launch" is offered only on plans that reach back at least this far: a launch
+ * date is usually older than a short window, so on Free and Starter it would only be refused.
+ */
+export const LAUNCH_MIN_HISTORY_DAYS = 180;
+
+export const launchAvailable = (planHistoryDays: number) => planHistoryDays >= LAUNCH_MIN_HISTORY_DAYS;
 export const RECOMMENDED_DAYS = 30;
 const DAY = 86_400_000;
 
@@ -63,6 +70,9 @@ export function resolveHistoryRange(i: {
   const floor = earliestStart(i.now, i.planHistoryDays);
   const planLimit = `Your ${i.planName ? `${i.planName} ` : ""}plan searches back up to ${i.planHistoryDays} days (from ${formatDay(floor)}).`;
   let start: Date;
+  if (i.mode === "launch" && !launchAvailable(i.planHistoryDays)) {
+    return { ok: false, field: "mode", error: `${planLimit} Searching since launch needs a plan with at least ${LAUNCH_MIN_HISTORY_DAYS} days of history.` };
+  }
   if (i.mode === "launch" || i.mode === "custom") {
     const field = i.mode === "launch" ? "launchDate" : "customStart";
     const raw = i.mode === "launch" ? i.launchDate : i.customStart;

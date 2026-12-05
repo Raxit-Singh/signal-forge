@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { DEFAULT_HISTORY_MODE, earliestStart, historyWarnings, parseDay, resolveHistoryRange } from "./history.ts";
+import { DEFAULT_HISTORY_MODE, earliestStart, historyWarnings, launchAvailable, parseDay, resolveHistoryRange } from "./history.ts";
 import { assessKeywordRisk, broadKeywords } from "./keyword-risk.ts";
 
 const now = new Date("2026-10-16T12:00:00Z");
@@ -65,4 +65,16 @@ test("broad keywords are flagged with reasons, never rejected or rewritten", () 
   assert.match(cursor.suggestion!, /cursor\.com/);
   assert.equal(assessKeywordRisk("Cursor", { contextTerms: ["editor"] })!.suggestion, null, "already has context");
   assert.deepEqual(broadKeywords([{ term: "Starlink" }, { term: "Excalidraw" }]).map((r) => r.term), ["Starlink"]);
+});
+
+test("history: since launch only on plans reaching back 180 days; Free and Starter are refused before any search", () => {
+  for (const days of [30, 90]) {
+    const r = resolveHistoryRange({ mode: "launch", launchDate: "2026-10-01", now, planHistoryDays: days, planName: "Starter" });
+    assert.ok(!r.ok && r.field === "mode" && /at least 180 days/.test(r.error));
+    assert.equal(launchAvailable(days), false);
+  }
+  assert.equal(launchAvailable(365), true);
+  const sixMonths = resolveHistoryRange({ mode: "180d", now, planHistoryDays: 90, planName: "Starter" });
+  assert.ok(!sixMonths.ok && /Starter plan searches back up to 90 days/.test(sixMonths.error));
+  assert.ok(resolveHistoryRange({ mode: "90d", now, planHistoryDays: 90 }).ok);
 });
