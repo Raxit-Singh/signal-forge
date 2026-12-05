@@ -14,7 +14,7 @@ import {
 } from "./adaptive-v2.ts";
 import { collectionProfile, historySupport, jobCapacity, planningCapacity } from "./collection-profile.ts";
 import { decideResume, observedSpanMinutes, oldestPublished } from "./resume.ts";
-import { planBackfillTasks, runStatus } from "./backfill-plan.ts";
+import { MAX_HISTORY_SLICES, fanOut, historySlices, planBackfillTasks, rangeProgress, runStatus } from "./backfill-plan.ts";
 import { createAdapters } from "./registry.ts";
 import { estimateCheckCostV2 } from "./entitlements.ts";
 import type { CandidateMention } from "./types.ts";
@@ -348,7 +348,7 @@ test("backfill planning: one task per search, depth-limited, paid tasks wait whi
     { id: "q3", provider: "youtube", stream: "default" },
     { id: "q4", provider: "nope", stream: "x" },
   ], { start, end: now }, adapters, { now, paidEnabled: false });
-  assert.equal(tasks.length, 3);
+  assert.equal(tasks.length, 3, "no up-front split: a quiet search never pays for parallel ones");
   assert.equal(tasks[0]!.status, "queued");
   assert.equal(tasks[0]!.cursor!.since, start.toISOString());
   assert.equal(tasks[1]!.status, "paused");
@@ -359,6 +359,68 @@ test("backfill planning: one task per search, depth-limited, paid tasks wait whi
   assert.equal(runStatus([{ status: "completed" }, { status: "paused" }]), "paused");
   assert.equal(runStatus([{ status: "completed" }]), "completed");
   assert.equal(runStatus([{ status: "unavailable" }]), "unavailable");
+});
+
+test("history slices: whole UTC days, no overlap or gap, newest first; short windows stay whole", () => {
+  const until = new Date("2026-12-05T12:34:56Z");
+  const since = new Date(until.getTime() - 90 * 86_400_000);
+  const sl = historySlices(since, until);
+  assert.equal(sl.length, MAX_HISTORY_SLICES);
+  assert.equal(sl[0]!.until.getTime(), until.getTime());
+  assert.equal(sl.at(-1)!.since.getTime(), since.getTime());
+  for (let i = 0; i + 1 < sl.length; i++) {
+    assert.equal(sl[i]!.since.getTime() - 1, sl[i + 1]!.until.getTime(), "the older slice ends 1 ms before the newer one starts");
+    assert.equal(sl[i]!.since.getTime() % 86_400_000, 0, "cuts on UTC midnight");
+  }
+  // X's whole-day operators: consecutive slices ask for different days.
+  const xDays = (w: { since: Date; until: Date }) => [w.since.toISOString().slice(0, 10), new Date(w.until.getTime() + 86_400_000).toISOString().slice(0, 10)];
+  assert.equal(xDays(sl[1]!)[1], xDays(sl[0]!)[0], "until: is exclusive, so the older slice stops where the newer one starts");
+  assert.equal(historySlices(new Date(until.getTime() - 7 * 86_400_000), until).length, 1);
+  assert.equal(historySlices(new Date(until.getTime() - 30 * 86_400_000), until).length, 5);
+  assert.equal(historySlices(new Date(until.getTime() - 730 * 86_400_000), until).length, MAX_HISTORY_SLICES);
+});
+
+test("fan-out after a first job with more to read: date slices or page bands, once, never for one-call sources", () => {
+  const D = 86_400_000;
+  const until = new Date("2026-12-05T12:00:00Z");
+  const gap = { since: new Date(until.getTime() - 90 * D).toISOString(), until: until.toISOString() };
+  const x = fanOut(collectionProfile("x", "posts"), gap, gap)!;
+  assert.equal(x.siblings.length, MAX_HISTORY_SLICES - 1);
+  assert.equal(x.keep.until, gap.until, "the task keeps the newest slice");
+  assert.equal(x.siblings.at(-1)!.since, gap.since);
+  assert.ok([x.keep, ...x.siblings].every((c) => c.split));
+  assert.equal(fanOut(collectionProfile("x", "posts"), gap, x.siblings[0]!), null, "a slice never splits again");
+  assert.equal(fanOut(collectionProfile("x", "posts"), { since: new Date(until.getTime() - 10 * D).toISOString(), until: gap.until }, null), null, "short gap: no split");
+
+  const reddit = fanOut(collectionProfile("reddit", "posts"), { ...gap, page: 4 }, { ...gap, page: 1 })!;
+  assert.deepEqual([reddit.keep, ...reddit.siblings].map((c) => [c.page, c.endPage]), [[4, 6], [7, 9], [10, 12]]);
+  const substack = fanOut(collectionProfile("substack", "posts"), { ...gap, page: 4 }, null)!;
+  assert.ok(substack.siblings.length + 1 <= MAX_HISTORY_SLICES);
+  assert.equal([substack.keep, ...substack.siblings].at(-1)!.endPage, 101);
+  assert.equal(fanOut(collectionProfile("reddit", "posts"), { ...gap, page: 11 }, null), null, "last pages fit one job");
+  assert.equal(fanOut(collectionProfile("tiktok", "videos"), gap, null), null);
+  assert.equal(fanOut(collectionProfile("youtube", "default"), gap, null), null);
+});
+
+test("a page band stops at its last page; the last band still reports the provider's page cap", async () => {
+  const { decideResume } = await import("./resume.ts");
+  const w = { since: new Date("2026-09-01T00:00:00Z"), until: new Date("2026-12-01T00:00:00Z") };
+  const base = { profile: collectionProfile("reddit", "posts"), window: w, items: [], saturated: true, pagesRead: 3, platformName: "Reddit" };
+  const mid = decideResume({ ...base, previous: { since: w.since.toISOString(), until: w.until.toISOString(), page: 4, endPage: 6 } });
+  assert.deepEqual([mid.gap, mid.lost, mid.complete], [null, null, true]);
+  const partway = decideResume({ ...base, pagesRead: 1, previous: { since: w.since.toISOString(), until: w.until.toISOString(), page: 4, endPage: 6 } });
+  assert.deepEqual([partway.gap?.page, partway.gap?.endPage], [5, 6]);
+  const last = decideResume({ ...base, previous: { since: w.since.toISOString(), until: w.until.toISOString(), page: 10, endPage: 12 } });
+  assert.match(last.lost?.reason ?? "", /at most 12 pages/);
+});
+
+test("history progress: the share of the period its unfinished slices no longer have to read", () => {
+  const D = 86_400_000;
+  const to = 100 * D, from = 0;
+  const x = (status: "searching" | "completed" | "queued", since: number, until: number) => ({ platform: "x", stream: "posts", status, cursor: { since: new Date(since).toISOString(), until: new Date(until).toISOString() } });
+  assert.equal(rangeProgress([x("queued", 0, 50 * D), x("queued", 50 * D, 100 * D)], 1, from, to), 0);
+  assert.equal(rangeProgress([x("searching", 0, 30 * D), x("completed", 50 * D, 100 * D)], 1, from, to), 0.7);
+  assert.equal(rangeProgress([{ platform: "reddit", stream: "posts", status: "searching", cursor: null }], 1, from, to), null, "page-resumed sources have no date progress");
 });
 
 test("cost rules: one page when pages are mostly unrelated; no escalation on off-topic pages; permanent failures back off", async () => {

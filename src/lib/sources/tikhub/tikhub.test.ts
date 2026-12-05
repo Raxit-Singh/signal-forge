@@ -7,7 +7,7 @@ import { SourceError } from "../errors.ts";
 import type { BillingIntent, BillingOutcome, PaidSourceId, SourceAdapter, SourceContext, SourceRequest } from "../types.ts";
 import { tikhubError } from "./client.ts";
 import { createTikhubSearch, tikhubPlatforms, tiktokPublishTime, withTikhubSearch, xQuery } from "./adapters.ts";
-import { instagramMediaIn, normalizeTikhubInstagram, normalizeTikhubTiktok, normalizeTikhubTweet } from "./normalizers.ts";
+import { instagramMediaIn, normalizeTikhubInstagram, normalizeTikhubTiktok, normalizeTikhubTweet, xGraphqlTimeline } from "./normalizers.ts";
 
 const NOW = new Date("2026-10-22T12:00:00Z");
 const WINDOW = { since: new Date("2026-10-21T00:00:00Z"), until: NOW };
@@ -88,6 +88,68 @@ test("failed calls are settled at zero, the generic upstream failure is retried 
   assert.equal(tikhubError(429, null).kind, "rate_limited");
   assert.equal(tikhubError(400, fail).kind, "transient");
   assert.equal(tikhubError(422, { detail: "bad keyword" }).kind, "bad_request");
+});
+
+const gqlTweet = (id: string, at: string, text = "toing app was late again") => ({
+  entryId: `tweet-${id}`,
+  content: { entryType: "TimelineTimelineItem", itemContent: { itemType: "TimelineTweet", tweet_results: { result: {
+    __typename: "Tweet", rest_id: id, views: { count: "120" },
+    core: { user_results: { result: { core: { screen_name: "someone" }, legacy: {} } } },
+    legacy: { created_at: at, full_text: text, lang: "en", favorite_count: 3, retweet_count: 1, reply_count: 2, quote_count: 0, bookmark_count: 0, conversation_id_str: id },
+  } } } },
+});
+const gqlPage = (entries: unknown[], bottom: string | null, replace = false) => ({ data: { search_by_raw_query: { search_timeline: { timeline: { instructions: replace
+  ? [{ type: "TimelineAddEntries", entries }, ...(bottom ? [{ type: "TimelineReplaceEntry", entry: { content: { entryType: "TimelineTimelineCursor", cursorType: "Bottom", value: bottom } } }] : [])]
+  : [{ type: "TimelineAddEntries", entries: [...entries, ...(bottom ? [{ entryId: "cursor-bottom", content: { entryType: "TimelineTimelineCursor", cursorType: "Bottom", value: bottom } }] : [])] }],
+} } } } });
+
+test("X: the raw GraphQL search (web_v2) parses tweets, wrapped tweets, long text and both cursor forms", () => {
+  const wrapped = gqlTweet("1980000000000000003", "Wed Oct 22 09:00:00 +0000 2026");
+  const r = (wrapped.content.itemContent.tweet_results as { result: unknown });
+  r.result = { __typename: "TweetWithVisibilityResults", tweet: { ...(r.result as object), note_tweet: { note_tweet_results: { result: { text: "long toing text" } } } } };
+  const t = xGraphqlTimeline(gqlPage([gqlTweet("1980000000000000001", "Wed Oct 22 08:00:00 +0000 2026"), wrapped], "B1"))!;
+  assert.equal(t.cursor, "B1");
+  const ms = t.tweets.map(normalizeTikhubTweet);
+  assert.deepEqual(ms.map((m) => m!.externalId), ["tweet:1980000000000000001", "tweet:1980000000000000003"]);
+  assert.equal(ms[0]!.sourceUrl, "https://x.com/someone/status/1980000000000000001");
+  assert.deepEqual(ms[0]!.engagement, { likes: 3, retweets: 1, replies: 2, quotes: 0, bookmarks: 0, views: 120 });
+  assert.equal(ms[1]!.content, "long toing text");
+  assert.equal(xGraphqlTimeline(gqlPage([], "B2", true))!.cursor, "B2");
+  assert.equal(xGraphqlTimeline({ data: {} }), null);
+});
+
+test("X: when the first search fails upstream, the window moves to the second search and keeps paging there", async () => {
+  const fail = { detail: { code: 400, message: "Request failed. Please retry." } };
+  const { ctx, calls } = paidCtx([(u) => {
+    if (u.pathname === "/api/v1/twitter/web/fetch_search_timeline") return { status: 400, body: fail };
+    if (u.pathname === "/api/v1/twitter/web_v2/fetch_search_timeline") {
+      return u.searchParams.get("cursor") === "B1"
+        ? { status: 200, body: { code: 200, data: gqlPage([gqlTweet("1980000000000000002", "Wed Oct 22 07:00:00 +0000 2026")], null) } }
+        : { status: 200, body: { code: 200, data: gqlPage([gqlTweet("1980000000000000001", "Wed Oct 22 08:00:00 +0000 2026")], "B1") } };
+    }
+    return undefined;
+  }]);
+  const r = await createTikhubSearch(KEY).x!({ terms: ["toing"], window: WINDOW, maxPages: 5 }, ctx);
+  assert.deepEqual(calls.map((c) => [c.url.pathname.split("/")[4], c.outcome?.billedUnits]), [["web", 0], ["web", 0], ["web_v2", 1], ["web_v2", 1]]);
+  assert.equal(calls[2]!.url.searchParams.get("keyword"), "toing since:2026-10-21 until:2026-10-23");
+  assert.deepEqual(r.items.map((i) => i.externalId), ["tweet:1980000000000000001", "tweet:1980000000000000002"]);
+  assert.equal(r.complete, true);
+  assert.equal(r.pagesRequested, 2);
+});
+
+test("X: if both searches fail after pages were read, the pages read are kept and the window stays open", async () => {
+  const fail = { detail: { code: 400, message: "Request failed. Please retry." } };
+  let v1 = 0;
+  const { ctx } = paidCtx([(u) => {
+    if (u.pathname === "/api/v1/twitter/web/fetch_search_timeline") {
+      return ++v1 === 1 ? { status: 200, body: { code: 200, data: { timeline: [tweet("1980000000000000001", "Wed Oct 22 08:00:00 +0000 2026")], next_cursor: "C2" } } } : { status: 400, body: fail };
+    }
+    return u.pathname === "/api/v1/twitter/web_v2/fetch_search_timeline" ? { status: 400, body: fail } : undefined;
+  }]);
+  const r = await createTikhubSearch(KEY).x!({ terms: ["toing"], window: WINDOW, maxPages: 5 }, ctx);
+  assert.deepEqual(r.items.map((i) => i.externalId), ["tweet:1980000000000000001"]);
+  assert.equal(r.complete, false);
+  assert.match(r.incompleteReason ?? "", /failed upstream/);
 });
 
 test("TikTok: publish-time preset from the window, offset paging, ads dropped, ids match API Direct", async () => {

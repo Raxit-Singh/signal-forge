@@ -5,7 +5,7 @@ import { NEVER, scanStopped } from "./scan-pause";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pagesToRequest, relevantShare, upperRate } from "@/lib/sources/arrival";
 import { collectionProfile } from "@/lib/sources/collection-profile";
-import { planBackfillTasks, runStatus, type TaskCursor, type TaskStatus } from "@/lib/sources/backfill-plan";
+import { fanOut, planBackfillTasks, runStatus, type TaskCursor, type TaskStatus } from "@/lib/sources/backfill-plan";
 import { SourceError } from "@/lib/sources/errors";
 import { appStoreIds } from "@/lib/sources/official";
 import { isLegacySource, isPublicSource, streamsOf } from "@/lib/sources/registry";
@@ -60,14 +60,14 @@ export async function startBackfill(admin: SupabaseClient, i: {
 
 interface TaskRow {
   id: string; run_id: string; workspace_id: string; product_id: string; query_id: string | null;
-  platform: string; stream: string; status: TaskStatus; cursor: TaskCursor | null;
+  platform: string; stream: string; status: TaskStatus; cursor: TaskCursor | null; supported_since: string | null;
   jobs_run: number; pages: number; results: number; inserted: number; paid_requests: number; consecutive_failures: number;
 }
 
 /** Pages the first job of a history task may buy on a page-billed source. */
 const FIRST_JOB_PAGES = 2;
 
-const TASK_COLUMNS = "id, run_id, workspace_id, product_id, query_id, platform, stream, status, cursor, jobs_run, pages, results, inserted, paid_requests, consecutive_failures";
+const TASK_COLUMNS = "id, run_id, workspace_id, product_id, query_id, platform, stream, status, cursor, supported_since, jobs_run, pages, results, inserted, paid_requests, consecutive_failures";
 
 async function refreshRun(admin: SupabaseClient, runId: string) {
   const { data: tasks } = await admin.from("backfill_tasks").select("status, note, inserted, workspace_id, product_id").eq("run_id", runId);
@@ -99,6 +99,26 @@ export interface BackfillResult {
   pages?: number;
   gapLeft?: boolean;
   skipped?: string;
+}
+
+/** New tasks of the same search for the parts fanOut split off, queued to run right away. */
+async function addSiblingTasks(admin: SupabaseClient, t: TaskRow, cursors: TaskCursor[]) {
+  const { data, error } = await admin.from("backfill_tasks").insert(cursors.map((cursor) => ({
+    run_id: t.run_id, workspace_id: t.workspace_id, product_id: t.product_id, query_id: t.query_id,
+    platform: t.platform, stream: t.stream, status: "queued", supported_since: t.supported_since, cursor,
+    // The scheduler would also pick them up; this only avoids waiting for its next tick.
+    next_run_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+  }))).select("id");
+  if (error) {
+    console.error(`[backfill] couldn't split task ${t.id}: ${error.message}`);
+    return;
+  }
+  for (const row of (data ?? []) as Array<{ id: string }>) {
+    await admin.rpc("svc_enqueue_job", {
+      p_kind: "backfill.task", p_idempotency_key: `bf:${row.id}:0:0`, p_payload: { task_id: row.id },
+      p_workspace_id: t.workspace_id, p_product_id: t.product_id, p_run_after: new Date().toISOString(), p_priority: 120,
+    });
+  }
 }
 
 /** One bounded step of a backfill task (job kind "backfill.task"). */
@@ -154,7 +174,10 @@ export async function runBackfillTask(admin: SupabaseClient, job: JobRow, adapte
   const planned = profile.billing === "pages"
     ? pagesToRequest({ ratePerHour: upperRate(estimate.raw), windowMinutes: (window.until.getTime() - window.since.getTime()) / 60_000, perPage: profile.perPage, maxPages: capPages, billing: "pages", learning: estimate.observations === 0, relevantShare: relevantShare(estimate) })
     : capPages;
-  const maxPages = profile.billing === "pages" && t.jobs_run === 0 ? Math.min(planned, FIRST_JOB_PAGES) : planned;
+  const firstJob = profile.billing === "pages" && t.jobs_run === 0 ? Math.min(planned, FIRST_JOB_PAGES) : planned;
+  // A page band of a split search reads no further than its last page.
+  const maxPages = t.cursor.endPage !== undefined && t.cursor.page !== undefined
+    ? Math.max(1, Math.min(firstJob, t.cursor.endPage - t.cursor.page + 1)) : firstJob;
 
   const usage: UsageEvent[] = [];
   const paidCalls: PaidCall[] = [];
@@ -197,7 +220,10 @@ export async function runBackfillTask(admin: SupabaseClient, job: JobRow, adapte
       patch = { ...counters, next_run_at: new Date(Date.now() + 5 * 60_000).toISOString(), note: "Paused: the mention allowance is used up. Mentions found so far are kept." };
     } else if (resume.gap) {
       status = "searching";
-      patch = { ...counters, cursor: resume.gap, next_run_at: new Date(Date.now() + CONTINUE_AFTER_MS).toISOString(), note: resume.lost?.reason ?? null };
+      // First job and still more to read: the rest runs as parallel tasks (date slices or page bands).
+      const split = t.jobs_run === 0 ? fanOut(profile, resume.gap, t.cursor) : null;
+      if (split) await addSiblingTasks(admin, t, split.siblings);
+      patch = { ...counters, cursor: split?.keep ?? resume.gap, next_run_at: new Date(Date.now() + CONTINUE_AFTER_MS).toISOString(), note: resume.lost?.reason ?? null };
     } else {
       status = resume.lost || inherentReason ? "partial" : "completed";
       patch = { ...counters, cursor: null, completed_at: new Date().toISOString(), note: resume.lost?.reason ?? inherentReason };

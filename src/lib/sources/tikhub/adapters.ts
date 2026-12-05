@@ -8,10 +8,10 @@
 // query in the live check of 2026-10-22.
 
 import { SourceError } from "../errors.ts";
-import type { CandidateMention, PaidSourceId, SearchRequest, SearchResult, SourceAdapter } from "../types.ts";
+import type { CandidateMention, PaidSourceId, SearchRequest, SearchResult, SourceAdapter, SourceContext as SearchContext } from "../types.ts";
 import { TIKHUB_ENDPOINTS, tikhubGet } from "./client.ts";
 import {
-  instagramMediaIn, normalizeTikhubInstagram, normalizeTikhubTiktok, normalizeTikhubTweet,
+  instagramMediaIn, normalizeTikhubInstagram, normalizeTikhubTiktok, normalizeTikhubTweet, xGraphqlTimeline,
   type TikhubTiktokItem, type TikhubTweet,
 } from "./normalizers.ts";
 
@@ -58,23 +58,58 @@ export function tiktokPublishTime(windowMs: number): string {
   return "0";
 }
 
+async function xPageV1(ctx: SearchContext, apiKey: string, keyword: string, cursor: string | undefined, signal?: AbortSignal) {
+  const params: Record<string, string> = { keyword, search_type: "Latest" };
+  if (cursor) params.cursor = cursor;
+  const r = await tikhubGet<{ timeline?: TikhubTweet[]; next_cursor?: string }>(ctx, apiKey, TIKHUB_ENDPOINTS.xSearch, params, "search",
+    (d) => (Array.isArray(d.timeline) ? d.timeline.length : null), signal);
+  return { tweets: r.data.timeline!, cursor: r.data.next_cursor || null, ledgerId: r.ledgerId };
+}
+
+async function xPageV2(ctx: SearchContext, apiKey: string, keyword: string, cursor: string | undefined, signal?: AbortSignal) {
+  const params: Record<string, string> = { keyword, search_type: "Latest" };
+  if (cursor) params.cursor = cursor;
+  const r = await tikhubGet<unknown>(ctx, apiKey, TIKHUB_ENDPOINTS.xSearchV2, params, "search",
+    (d) => xGraphqlTimeline(d)?.tweets.length ?? null, signal);
+  const t = xGraphqlTimeline(r.data)!;
+  return { tweets: t.tweets, cursor: t.cursor, ledgerId: r.ledgerId };
+}
+
 export function createTikhubSearch(apiKey: string): Partial<Record<PaidSourceId, SourceAdapter["searchMentions"]>> {
   return {
     async x(req, ctx) {
       const max = pagesOf(req, 10);
       const items = new Map<string, CandidateMention>();
+      const keyword = xQuery(req);
       let cursor: string | undefined;
       let pages = 0;
       let exhausted = false;
+      // TikHub's first X search often fails upstream ("Request failed. Please retry"; not billed).
+      // Then the search moves to its second X search for the rest of this window.
+      let v2 = false;
+      let stopped: string | null = null;
       while (pages < max) {
-        const params: Record<string, string> = { keyword: xQuery(req), search_type: "Latest" };
-        if (cursor) params.cursor = cursor;
-        const r = await tikhubGet<{ timeline?: TikhubTweet[]; next_cursor?: string }>(ctx, apiKey, TIKHUB_ENDPOINTS.xSearch, params, "search",
-          (d) => (Array.isArray(d.timeline) ? d.timeline.length : null), req.signal);
+        let page: { tweets: TikhubTweet[]; cursor: string | null; ledgerId: string | null };
+        try {
+          page = v2 ? await xPageV2(ctx, apiKey, keyword, cursor, req.signal) : await xPageV1(ctx, apiKey, keyword, cursor, req.signal);
+        } catch (e) {
+          const transient = e instanceof SourceError && e.kind === "transient";
+          if (transient && !v2) {
+            v2 = true;
+            continue;
+          }
+          // Keep what earlier pages found instead of losing paid pages; the rest of the window is
+          // read again next time.
+          if (transient && items.size > 0) {
+            stopped = "X search failed upstream part-way; the rest of this window is collected next time.";
+            break;
+          }
+          throw e;
+        }
         pages++;
         const before = items.size;
-        for (const m of tag(r.data.timeline!.map(normalizeTikhubTweet).filter((x): x is CandidateMention => x !== null), r.ledgerId)) items.set(m.externalId, m);
-        cursor = r.data.next_cursor || undefined;
+        for (const m of tag(page.tweets.map(normalizeTikhubTweet).filter((x): x is CandidateMention => x !== null), page.ledgerId)) items.set(m.externalId, m);
+        cursor = page.cursor || undefined;
         if (!cursor || items.size === before) {
           exhausted = true;
           break;
@@ -82,7 +117,7 @@ export function createTikhubSearch(apiKey: string): Partial<Record<PaidSourceId,
       }
       return {
         items: inWindow([...items.values()], req), complete: exhausted, saturated: !exhausted, pagesRequested: pages,
-        incompleteReason: exhausted ? undefined : `X search had more than ${pages} pages in this window; the rest is collected next time.`,
+        incompleteReason: exhausted ? undefined : stopped ?? `X search had more than ${pages} pages in this window; the rest is collected next time.`,
       };
     },
 

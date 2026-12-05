@@ -23,6 +23,10 @@ export interface TikhubEndpoint {
 
 export const TIKHUB_ENDPOINTS = {
   xSearch: { pricingKey: "tikhub_x.search", path: "/api/v1/twitter/web/fetch_search_timeline" },
+  // Second X search (raw X GraphQL response), used when the first fails upstream. Reserved under the
+  // same price key; its real price is unconfirmed, so compare the ledger (which records the path)
+  // with TikHub's bill.
+  xSearchV2: { pricingKey: "tikhub_x.search", path: "/api/v1/twitter/web_v2/fetch_search_timeline" },
   tiktokSearch: { pricingKey: "tikhub_tiktok.search", path: "/api/v1/tiktok/app/v3/fetch_video_search_result" },
   instagramReels: { pricingKey: "tikhub_instagram.reels", path: "/api/v1/instagram/v2/search_reels" },
 } as const satisfies Record<string, TikhubEndpoint>;

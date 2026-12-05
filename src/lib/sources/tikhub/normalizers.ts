@@ -183,3 +183,65 @@ export function normalizeTikhubInstagram(m: TikhubInstagramMedia): CandidateMent
     dataProvider: "tikhub",
   };
 }
+
+// ------------------------------------------------------------------ X (raw GraphQL, web_v2)
+
+type Json = Record<string, unknown>;
+const obj = (v: unknown): Json | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : null);
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+
+/** A GraphQL tweet result → the flat shape of TikHub's first X search. */
+function flatTweet(result: unknown): TikhubTweet | null {
+  let r = obj(result);
+  if (r?.__typename === "TweetWithVisibilityResults") r = obj(r.tweet);
+  const legacy = obj(r?.legacy);
+  if (!r || !legacy) return null;
+  const user = obj(obj(obj(r.core)?.user_results)?.result);
+  const handle = str(obj(user?.core)?.screen_name) ?? str(obj(user?.legacy)?.screen_name);
+  const longText = str(obj(obj(obj(r.note_tweet)?.note_tweet_results)?.result)?.text);
+  return {
+    type: "tweet",
+    tweet_id: str(r.rest_id) ?? str(legacy.id_str),
+    screen_name: handle,
+    created_at: str(legacy.created_at),
+    text: longText ?? str(legacy.full_text),
+    lang: str(legacy.lang),
+    favorites: num(legacy.favorite_count),
+    retweets: num(legacy.retweet_count),
+    replies: num(legacy.reply_count),
+    quotes: num(legacy.quote_count),
+    bookmarks: num(legacy.bookmark_count),
+    views: str(obj(r.views)?.count) ?? num(obj(r.views)?.count),
+    conversation_id: str(legacy.conversation_id_str),
+  };
+}
+
+/**
+ * Tweets and the next-page cursor from a raw X SearchTimeline response (TikHub web_v2).
+ * `null` when the response doesn't have the timeline at all (an unexpected shape).
+ */
+export function xGraphqlTimeline(data: unknown): { tweets: TikhubTweet[]; cursor: string | null } | null {
+  const root = obj(data);
+  const sbq = obj(root?.search_by_raw_query) ?? obj(obj(root?.data)?.search_by_raw_query);
+  const instructions = obj(obj(sbq?.search_timeline)?.timeline)?.instructions;
+  if (!Array.isArray(instructions)) return null;
+  const tweets: TikhubTweet[] = [];
+  let cursor: string | null = null;
+  const take = (content: Json | null) => {
+    if (!content) return;
+    if (content.cursorType === "Bottom" && typeof content.value === "string") cursor = content.value;
+    const item = obj(content.itemContent);
+    if (item) {
+      const t = flatTweet(obj(item.tweet_results)?.result);
+      if (t) tweets.push(t);
+    }
+    for (const m of arr(content.items)) take(obj(obj(m)?.item));
+  };
+  for (const ins of instructions) {
+    const i = obj(ins);
+    for (const e of arr(i?.entries)) take(obj(obj(e)?.content));
+    take(obj(obj(i?.entry)?.content));
+  }
+  return { tweets, cursor };
+}

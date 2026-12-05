@@ -1,21 +1,24 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { TaskStatus, RunStatus } from "@/lib/sources/backfill-plan";
+import { FINISHED, rangeProgress, type TaskStatus, type RunStatus } from "@/lib/sources/backfill-plan";
 import { integrationInfo, type IntegrationProvider } from "@/lib/domain/integrations";
 
 export interface BackfillPlatform {
   platform: string;
   name: string;
   status: TaskStatus;
-  /** Searches (query groups) on this platform, by status. */
+  /** Searches (query groups) on this platform, and how many have finished. */
   searches: number;
   done: number;
   inserted: number;
   results: number;
   supportedSince: string | null;
   notes: string[];
-  /** Oldest point reached so far while searching (the cursor's end). */
-  reachedBack: string | null;
+  /**
+   * Share of the period searched so far (0–1) while a date-range source is searching: the
+   * history is split into slices searched in parallel, so there is no single date "reached".
+   */
+  progress: number | null;
 }
 
 export interface BackfillStatus {
@@ -43,6 +46,11 @@ export function platformStatus(statuses: TaskStatus[]): TaskStatus {
   return "completed";
 }
 
+interface TaskView {
+  query_id: string | null; platform: string; stream: string; status: TaskStatus; inserted: number; results: number;
+  supported_since: string | null; note: string | null; cursor: { since?: string; until?: string; page?: number } | null;
+}
+
 /** Latest historical search of a product with per-platform progress (read through RLS). */
 export async function getBackfillStatus(productId: string): Promise<BackfillStatus | null> {
   const supabase = await createClient();
@@ -51,23 +59,35 @@ export async function getBackfillStatus(productId: string): Promise<BackfillStat
     .eq("product_id", productId).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!run) return null;
   const { data: tasks } = await supabase.from("backfill_tasks")
-    .select("platform, status, inserted, results, supported_since, note, cursor")
+    .select("query_id, platform, stream, status, inserted, results, supported_since, note, cursor")
     .eq("run_id", run.id);
-  const by = new Map<string, Array<{ status: TaskStatus; inserted: number; results: number; supported_since: string | null; note: string | null; cursor: { until?: string } | null }>>();
-  for (const t of (tasks ?? []) as Array<{ platform: string; status: TaskStatus; inserted: number; results: number; supported_since: string | null; note: string | null; cursor: { until?: string } | null }>) {
+  const by = new Map<string, TaskView[]>();
+  for (const t of (tasks ?? []) as TaskView[]) {
     if (!by.has(t.platform)) by.set(t.platform, []);
     by.get(t.platform)!.push(t);
   }
+  const rangeEnd = new Date(run.range_end as string).getTime();
+  const rangeStart = new Date(run.range_start as string).getTime();
   const platforms: BackfillPlatform[] = [...by].map(([platform, ts]) => {
     const status = platformStatus(ts.map((t) => t.status));
-    const reached = ts.map((t) => t.cursor?.until).filter((x): x is string => Boolean(x)).sort();
+    const supportedSince = ts.map((t) => t.supported_since).filter((x): x is string => Boolean(x)).sort().at(-1) ?? null;
+    // A search (query group) may be split into slices: it is done when all of its slices are.
+    const queries = new Map<string, TaskView[]>();
+    for (const t of ts) {
+      const k = t.query_id ?? `${t.platform}/${t.stream}`;
+      if (!queries.has(k)) queries.set(k, []);
+      queries.get(k)!.push(t);
+    }
+    const doneQueries = [...queries.values()].filter((q) => q.every((t) => FINISHED.includes(t.status))).length;
     return {
       platform, name: integrationInfo(platform as IntegrationProvider)?.name ?? platform, status,
-      searches: ts.length, done: ts.filter((t) => ["completed", "partial", "unavailable"].includes(t.status)).length,
+      searches: queries.size, done: doneQueries,
       inserted: ts.reduce((a, t) => a + t.inserted, 0), results: ts.reduce((a, t) => a + t.results, 0),
-      supportedSince: ts.map((t) => t.supported_since).filter((x): x is string => Boolean(x)).sort().at(-1) ?? null,
+      supportedSince,
       notes: [...new Set(ts.map((t) => t.note).filter((n): n is string => Boolean(n)))].slice(0, 3),
-      reachedBack: status === "searching" ? reached.at(-1) ?? null : null,
+      progress: status === "searching" || status === "paused"
+        ? rangeProgress(ts, queries.size, Math.max(rangeStart, supportedSince ? new Date(supportedSince).getTime() : rangeStart), rangeEnd)
+        : null,
     };
   }).sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.inserted - a.inserted || a.name.localeCompare(b.name));
   return {

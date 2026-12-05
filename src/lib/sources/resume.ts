@@ -21,6 +21,10 @@ export interface Gap {
   until: string;
   /** Next page offset (page-resumable sources). */
   page?: number;
+  /** Last page this task reads when a search's pages are split into parallel bands. */
+  endPage?: number;
+  /** This task is already a part of a split search (it never splits again). */
+  split?: boolean;
   stalls?: number;
 }
 
@@ -108,6 +112,9 @@ export function decideResume(opts: {
 
   if (p.resume === "page") {
     const next = (opts.previous?.page ?? 1) + Math.max(1, opts.pagesRead);
+    const endPage = opts.previous?.endPage;
+    // A band of a split search: past its last page the next band (another task) carries on.
+    if (endPage !== undefined && next > endPage && (p.providerMaxPages === null || endPage < p.providerMaxPages)) return { gap: null, lost: null, complete: true };
     if (p.providerMaxPages !== null && next > p.providerMaxPages) {
       const oldest = oldestPublished(opts.items);
       return {
@@ -118,7 +125,7 @@ export function decideResume(opts: {
         },
       };
     }
-    return { gap: { since: w.since.toISOString(), until: w.until.toISOString(), page: next, stalls }, lost: null, complete: false };
+    return { gap: { since: w.since.toISOString(), until: w.until.toISOString(), page: next, ...(endPage !== undefined ? { endPage } : {}), stalls }, lost: null, complete: false };
   }
 
   const oldest = oldestPublished(opts.items);

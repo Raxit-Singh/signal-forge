@@ -22,8 +22,8 @@ const RUN_LABEL: Record<string, string> = {
 const day = (iso: string) => iso.slice(0, 10);
 
 /**
- * Historical search progress. Counts are what was actually collected; there is
- * no percentage because the number of results a source holds isn't known.
+ * Historical search progress. Counts are what was actually collected. The bar is the share of
+ * the period searched (date-range sources only), not of the results, whose number isn't known.
  */
 export function BackfillProgress({ status, allowanceRemaining, renewsOn }: { status: BackfillStatus; allowanceRemaining: number | null; renewsOn: string | null }) {
   const done = status.platforms.filter((p) => ["completed", "partial", "unavailable"].includes(p.status));
@@ -63,7 +63,15 @@ export function BackfillProgress({ status, allowanceRemaining, renewsOn }: { sta
                   {p.searches > 1 && ` · ${p.done}/${p.searches} searches done`}
                 </span>
               </div>
-              {p.reachedBack && <p className="text-xs text-muted-foreground">Reached back to {day(p.reachedBack)} so far.</p>}
+              {p.progress !== null && (
+                <div className="grid gap-1">
+                  <div className="h-1 overflow-hidden rounded-full bg-foreground/[0.08]" role="progressbar" aria-label={`${p.name} history searched`}
+                    aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.progress * 100)}>
+                    <div className="h-full rounded-full bg-info transition-[width] duration-500" style={{ width: `${Math.max(2, Math.round(p.progress * 100))}%` }} />
+                  </div>
+                  <p className="text-xs text-muted-foreground">About {Math.round(p.progress * 100)}% of the period searched (several date ranges at once).</p>
+                </div>
+              )}
               {p.supportedSince && <p className="text-xs text-muted-foreground">This source can only search back to {day(p.supportedSince)}.</p>}
               {p.notes.map((n) => <p key={n} className="text-xs text-warning">{n}</p>)}
             </li>
