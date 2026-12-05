@@ -152,6 +152,15 @@ test("X: if both searches fail after pages were read, the pages read are kept an
   assert.match(r.incompleteReason ?? "", /failed upstream/);
 });
 
+test("X: a second search the key may not use (403) reports the first search's failure, not a key problem", async () => {
+  const fail = { detail: { code: 400, message: "Request failed. Please retry." } };
+  const { ctx, calls } = paidCtx([(u) => u.pathname === "/api/v1/twitter/web/fetch_search_timeline" ? { status: 400, body: fail }
+    : u.pathname === "/api/v1/twitter/web_v2/fetch_search_timeline" ? { status: 403, body: { detail: "no scope" } } : undefined]);
+  await assert.rejects(createTikhubSearch(KEY).x!({ terms: ["toing"], window: WINDOW, maxPages: 5 }, ctx), (e: SourceError) => e.kind === "transient");
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every((c) => c.outcome?.billedUnits === 0));
+});
+
 test("TikTok: publish-time preset from the window, offset paging, ads dropped, ids match API Direct", async () => {
   assert.equal(tiktokPublishTime(20 * 3_600_000), "1");
   assert.equal(tiktokPublishTime(6 * 86_400_000), "7");

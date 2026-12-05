@@ -87,15 +87,20 @@ export function createTikhubSearch(apiKey: string): Partial<Record<PaidSourceId,
       // TikHub's first X search often fails upstream ("Request failed. Please retry"; not billed).
       // Then the search moves to its second X search for the rest of this window.
       let v2 = false;
+      let firstError: unknown = null;
       let stopped: string | null = null;
       while (pages < max) {
         let page: { tweets: TikhubTweet[]; cursor: string | null; ledgerId: string | null };
         try {
           page = v2 ? await xPageV2(ctx, apiKey, keyword, cursor, req.signal) : await xPageV1(ctx, apiKey, keyword, cursor, req.signal);
         } catch (e) {
+          // The second search refused for this key (403: not in the key's scopes): report the first
+          // search's failure, not a key problem, so X isn't flagged as misconfigured.
+          if (v2 && e instanceof SourceError && e.kind === "auth" && firstError) e = firstError;
           const transient = e instanceof SourceError && e.kind === "transient";
           if (transient && !v2) {
             v2 = true;
+            firstError = e;
             continue;
           }
           // Keep what earlier pages found instead of losing paid pages; the rest of the window is
