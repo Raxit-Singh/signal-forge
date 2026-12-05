@@ -252,7 +252,7 @@ export function Network({ ref, hub, onReddit, onArrive }: {
         {nodes.map((n) => (
           <div
             key={n.source}
-            className="nx-node"
+            className={`nx-node is-${n.source}`}
             style={{
               left: n.x, top: n.y, ["--hex" as string]: n.hex, ["--size" as string]: `${n.size}px`, ["--gap" as string]: `${n.gap}px`,
               ["--shift" as string]: `${n.shift}px`, ["--side" as string]: n.below ? 1 : -1, ["--reach" as string]: n.reach, ["--cyc" as string]: `${n.cycle}s`, ["--d" as string]: `${n.delay}s`,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { siClaude } from "simple-icons";
 import { brandMark } from "@/components/brand-logo";
 import { HeardexMark } from "./hero";
 import { clearOfBar } from "./bar-clear";
@@ -20,7 +21,8 @@ const SORT_AT = 7.1; // past here the panel turns over from the feed to the AI's
 const RANK_AT = 8.6; // and past here, to the issues the sorted mentions make, ranked
 const MCP_AT = 10.1; // and past here, Heardex connected to Claude
 const WORDS_OUT = 11.1; // and past here the words go up the line and off (the line follows them up after),
-const ANSWERED_MS = 10500; // but not before Claude's answer is in and has had a moment to be read (.cl timings in landing.css)
+const MORPH_MS = 2200; // the issues card shrinks into its logo, the logo spins into Claude's, and Claude grows out of it (.px-morph in landing.css)
+const ANSWERED_MS = 10500 + MORPH_MS; // but not before Claude's answer is in and has had a moment to be read (.cl timings in landing.css)
 // Then the way in, run backwards: Claude fades and the camera flies back out of Heardex's gap and up, until it looks
 // down on the mark from overhead, as it did before the dive. Then the mark flies up into the bar, where it was at the
 // start, and the page goes on to the pricing.
@@ -706,6 +708,32 @@ export function Process() {
   // Step 4 is past the last words: they have gone up the line and off.
   const step = phase < 2 ? 0 : ((phase - 1) as 1 | 2 | 3 | 4);
   const mcp = step >= 3;
+  // Claude's own sequence starts once it has grown out of the logo; going back, it stops at once.
+  const [talking, setTalking] = useState(false);
+  useEffect(() => {
+    if (!mcp) return;
+    const id = window.setTimeout(() => setTalking(true), MORPH_MS);
+    return () => { clearTimeout(id); setTalking(false); };
+  }, [mcp]);
+  // Where the issues card's logo sits in it, so the card shrinks into that spot and Claude grows out of it.
+  const slot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = slot.current;
+    if (!el) return;
+    const place = () => {
+      const panel = el.querySelector<HTMLElement>(".px-panel"), mark = el.querySelector<HTMLElement>(".px-hx");
+      if (!panel || !mark) return;
+      // In the card's own layout: its on-screen box is scaled by the scroll, so undo that.
+      const p = panel.getBoundingClientRect(), m = mark.getBoundingClientRect();
+      if (!p.width) return;
+      const k = panel.offsetWidth / p.width;
+      el.style.setProperty("--lx", `${((m.left - p.left) * k).toFixed(1)}px`);
+      el.style.setProperty("--ly", `${((m.top - p.top) * k).toFixed(1)}px`);
+    };
+    place();
+    addEventListener("resize", place);
+    return () => removeEventListener("resize", place);
+  }, [mcp]);
   // Each heading and line under it is gone (past), showing (now), or still to come.
   const at = (i: number) => (i < step ? " is-past" : i === step ? " is-now" : "");
   return (
@@ -723,9 +751,16 @@ export function Process() {
           </div>
           <Strand step={step} at={at} />
         </div>
-        <div className={`px-slot${mcp ? " is-mcp" : ""}`}>
+        <div ref={slot} className={`px-slot${mcp ? " is-mcp" : ""}`}>
           <Panel head={head} step={Math.min(step, 2) as 0 | 1 | 2} k={k} />
-          <ClaudeApp on={mcp} />
+          {/* The logo the issues card shrinks into: Heardex's mark, which spins and turns into Claude's. */}
+          <div className="px-morph" aria-hidden>
+            <span className="px-morph-in">
+              <HeardexMark className="px-morph-hx" />
+              <svg className="px-morph-cl" viewBox="0 0 24 24"><path d={siClaude.path} /></svg>
+            </span>
+          </div>
+          <ClaudeApp on={mcp && talking} />
         </div>
       </div>
     </div>

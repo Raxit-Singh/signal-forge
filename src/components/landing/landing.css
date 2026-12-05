@@ -355,6 +355,8 @@ html[data-intro-seen] .hx-q { visibility: hidden; }
 /* (Scale, not opacity, on the solid: opacity would flatten its slices.) */
 .nx-burst { opacity: clamp(0, calc((var(--g) - var(--reach)) * 14 + 1), 1); }
 .nx-logo { scale: clamp(0, calc((var(--g) - var(--reach)) * 10 + 1), 1); }
+/* Reddit's coin from the scene before stands where this logo is: the logo only comes in as the coin fades (--c 0.15 → 0.4), never both at once. */
+.nx-node.is-reddit .nx-logo { opacity: clamp(0, calc((var(--c, 1) - 0.15) * 4), 1); }
 .nx-logo {
   position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size);
   transform-style: preserve-3d;
@@ -610,17 +612,32 @@ html[data-intro-seen] .hx-q { visibility: hidden; }
 
 /* Into Claude (ClaudeApp, process.tsx): the panel gives way to the Claude app. In it, the tools menu opens from the
    message box and Heardex is switched on; the question is typed and sent; Claude uses Heardex, then answers. */
-.px-panel { transition: transform 900ms var(--ease), filter 700ms var(--ease); }
-.is-mcp .px-panel { transform: translateY(-28px) scale(0.97); filter: opacity(0) blur(4px); }
+/* The hand-over, about 2.2 s each way: the issues card shrinks, width and height together, into its Heardex logo (0–0.7 s);
+   the logo spins and turns into Claude's (0.7–1.5 s); the Claude app grows out of it (1.5–2.2 s). Back, the same in reverse.
+   --lx/--ly: the logo's place in the card (process.tsx); both cards share their top-left corner, so the spot is the same. */
+.px-slot { --hole: calc(var(--ly, 18px) - 8px) calc(100% - var(--lx, 22px) - 28px) calc(100% - var(--ly, 18px) - 28px) calc(var(--lx, 22px) - 8px) round 10px; }
+.px-panel { clip-path: inset(-140px round 160px); transition: clip-path 700ms cubic-bezier(0.65, 0, 0.35, 1) 1400ms, visibility 0s 1400ms; }
+.is-mcp .px-panel { clip-path: inset(var(--hole)); visibility: hidden; transition: clip-path 700ms cubic-bezier(0.65, 0, 0.35, 1), visibility 0s 700ms; }
+.px-morph { position: relative; z-index: 2; align-self: start; width: min(780px, 100%); height: 0; pointer-events: none; }
+.px-morph-in {
+  position: absolute; left: var(--lx, 22px); top: var(--ly, 18px); width: 20px; height: 20px; opacity: 0;
+  transition: opacity 200ms var(--ease) 2000ms, rotate 800ms cubic-bezier(0.65, 0, 0.35, 1) 600ms, scale 800ms cubic-bezier(0.65, 0, 0.35, 1) 600ms;
+}
+.is-mcp .px-morph-in { opacity: 1; rotate: 1turn; transition: opacity 0s, rotate 800ms cubic-bezier(0.65, 0, 0.35, 1) 700ms, scale 800ms cubic-bezier(0.65, 0, 0.35, 1) 700ms; }
+.px-morph-in > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.px-morph-hx { color: var(--ink); transition: opacity 300ms var(--ease) 950ms, scale 300ms var(--ease) 950ms; }
+.px-morph-cl { fill: #d97757; opacity: 0; scale: 0.6; transition: opacity 300ms var(--ease) 850ms, scale 300ms var(--ease) 850ms; }
+.is-mcp .px-morph-hx { opacity: 0; scale: 0.6; transition-delay: 950ms; }
+.is-mcp .px-morph-cl { opacity: 1; scale: 1.15; transition-delay: 1050ms; }
 .cl {
   --bg: #262624; --side: #1f1e1d; --edge: #3a3936; --text: #f5f4ee; --soft: #a6a39a; --field: #30302e; --orange: #c96442;
-  z-index: 2; display: flex; width: min(780px, 100%); height: 520px; overflow: hidden; border-radius: 16px;
+  display: flex; width: min(780px, 100%); height: 520px; overflow: hidden; border-radius: 16px;
   background: var(--bg); border: 1px solid var(--edge); color: var(--text); text-align: left; font-size: 15px;
   box-shadow: 0 40px 120px rgb(0 0 0 / 0.7);
-  opacity: 0; transform: translateY(28px) scale(0.98); visibility: hidden;
-  transition: opacity 500ms var(--ease), transform 900ms var(--ease), visibility 0s 900ms;
+  z-index: 3; align-self: start; clip-path: inset(var(--hole)); visibility: hidden;
+  transition: clip-path 600ms cubic-bezier(0.65, 0, 0.35, 1), visibility 0s 600ms;
 }
-.cl.is-on { opacity: 1; transform: none; visibility: visible; transition: opacity 700ms var(--ease) 350ms, transform 1000ms var(--ease) 350ms, visibility 0s; }
+.is-mcp .cl { clip-path: inset(-140px round 160px); visibility: visible; transition: clip-path 700ms cubic-bezier(0.65, 0, 0.35, 1) 1500ms, visibility 0s 1500ms; }
 .cl-rail { display: flex; flex: none; flex-direction: column; align-items: center; gap: 14px; width: 52px; padding: 14px 0; background: var(--side); border-right: 1px solid var(--edge); }
 .cl-rail i { width: 18px; height: 18px; border-radius: 5px; background: #34332f; }
 .cl-new { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 18px; line-height: 1; }
@@ -747,6 +764,7 @@ html[data-intro-seen] .hx-q { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .px * { animation: none !important; }
+  .px-panel, .cl, .px-morph-in, .px-morph-in > * { transition-duration: 1ms !important; transition-delay: 0s !important; }
 }
 
 /* The camera's flight into Heardex (dive.tsx): a WebGL canvas over the network, shown while it flies. */
