@@ -80,6 +80,9 @@
              hx-focus-out 500ms cubic-bezier(0.55, 0, 0.75, 0.2) calc(1250ms + var(--i) * 50ms) forwards;
 }
 .hx-a .hx-w { animation: hx-focus-in 1200ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--answer) + var(--i) * 90ms) both; }
+/* Seen it before (intro-lock.tsx): skip the question; the answer, eclipse and bar still arrive, straight away. */
+html[data-intro-seen] .hx { --answer: 0ms; }
+html[data-intro-seen] .hx-q { visibility: hidden; }
 
 /* The scenario screen: the situation comes into focus, then the answer, the first time it is in view. */
 .hx-s.is-armed:not(.is-in) .hx-w { opacity: 0; }

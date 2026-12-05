@@ -342,7 +342,9 @@ function CanvasScene({ kind, className, enterAt }: { kind: Exclude<BackgroundKin
     const el = canvas.current!;
     const ctx = el.getContext("2d");
     if (!ctx) return;
-    const draw = kind === "eclipse" ? eclipse(enterAt) : SCENES[kind]();
+    // A returning visitor (intro-lock.tsx) skips the question, so the eclipse rises at once with the answer.
+    const at = enterAt ?? (document.documentElement.hasAttribute("data-intro-seen") ? 0 : undefined);
+    const draw = kind === "eclipse" ? eclipse(at) : SCENES[kind]();
     let w = 0, h = 0;
     const size = () => {
       const dpr = Math.min(window.devicePixelRatio, 2);

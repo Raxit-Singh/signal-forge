@@ -7,15 +7,20 @@ import { useEffect } from "react";
 const INTRO_MS = 3300;
 /** Fired when the opening starts and when it has played (<html data-intro="playing"> meanwhile); the cookie banner waits for it. */
 export const INTRO_EVENT = "hx:intro";
+/** Set once the opening has played in this browser; later visits skip the question and start at the answer. */
+export const INTRO_SEEN_KEY = "hx-intro-seen";
+/** <html data-intro-seen> before first paint, so a returning visitor never sees the opening start. Inline, so it is plain text. */
+export const INTRO_SEEN_SCRIPT = `try{if(localStorage.getItem("${INTRO_SEEN_KEY}"))document.documentElement.setAttribute("data-intro-seen","")}catch(e){}`;
 
 /**
- * Holds the page at the top while the opening plays. Skipped for reduced motion, which shows the finished page, and
- * for a link to a section (/#pricing, /#faq): that visitor goes straight there, and the bar shouldn't wait for an
- * opening they aren't watching.
+ * Holds the page at the top while the opening plays. Skipped for reduced motion, which shows the finished page, for
+ * a link to a section (/#pricing, /#faq): that visitor goes straight there, and the bar shouldn't wait for an opening
+ * they aren't watching, and for a visitor who has already seen it (INTRO_SEEN_SCRIPT).
  */
 export function IntroLock() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (document.documentElement.hasAttribute("data-intro-seen")) return;
     if (location.hash.length > 1) {
       document.querySelector<HTMLElement>(".hx")?.style.setProperty("--answer", "0ms");
       return;
@@ -36,7 +41,10 @@ export function IntroLock() {
       delete root.dataset.intro;
       dispatchEvent(new Event(INTRO_EVENT));
     };
-    const timer = window.setTimeout(release, INTRO_MS);
+    const timer = window.setTimeout(() => {
+      try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch { /* private mode: it plays again next time */ }
+      release();
+    }, INTRO_MS);
     return () => {
       clearTimeout(timer);
       release();

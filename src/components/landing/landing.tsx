@@ -5,7 +5,7 @@ import { HeardexMark } from "./hero";
 import { HeroBackground } from "./backgrounds";
 import { SiteNav } from "@/components/marketing/shell";
 import { Faq } from "./faq";
-import { IntroLock } from "./intro-lock";
+import { INTRO_SEEN_SCRIPT, IntroLock } from "./intro-lock";
 import { SectionLinks } from "./section-links";
 import { Outro } from "./outro";
 import { Pricing } from "./pricing";
@@ -24,6 +24,8 @@ export function Landing({ plans }: { plans: Plan[] }) {
 
   return (
     <div className={`hx relative ${switzer.className}`}>
+      {/* Before the hero is parsed, so a returning visitor's first frame is already the finished screen. */}
+      <script dangerouslySetInnerHTML={{ __html: INTRO_SEEN_SCRIPT }} />
       <IntroLock />
       <ScrollMagnet />
       <SectionLinks />
