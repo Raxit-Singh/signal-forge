@@ -52,7 +52,7 @@ export function tikhubError(status: number, body: TikhubErrorBody | null): Sourc
   if (status === 402 || /insufficient|balance|余额/i.test(msg)) {
     return new SourceError("budget", "TikHub: account balance used up", { status, retryAfterSeconds: 6 * 3600 });
   }
-  if (status === 429) return new SourceError("rate_limited", "TikHub 429", { status, retryAfterSeconds: 30 });
+  if (status === 429) return new SourceError("rate_limited", `TikHub 429${msg ? `: ${msg}` : ""}`, { status, retryAfterSeconds: 30 });
   // TikHub's generic upstream failure ("Request failed. Please retry ... You won't be charged").
   if (status === 400 && /retry/i.test(msg)) return new SourceError("transient", "TikHub: the platform request failed", { status, retryAfterSeconds: 120 });
   if (status === 400 || status === 404 || status === 422) return new SourceError("bad_request", `TikHub ${status}: ${msg || "invalid request"}`, { status });

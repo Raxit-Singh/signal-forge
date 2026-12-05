@@ -161,6 +161,14 @@ test("X: a second search the key may not use (403) reports the first search's fa
   assert.ok(calls.every((c) => c.outcome?.billedUnits === 0));
 });
 
+test("X: a throttled second search (429) reports the first search's failure, so the job can't retry forever", async () => {
+  const fail = { detail: { code: 400, message: "Request failed. Please retry." } };
+  const { ctx } = paidCtx([(u) => u.pathname === "/api/v1/twitter/web/fetch_search_timeline" ? { status: 400, body: fail }
+    : u.pathname === "/api/v1/twitter/web_v2/fetch_search_timeline" ? { status: 429, body: { detail: "slow down" } } : undefined]);
+  await assert.rejects(createTikhubSearch(KEY).x!({ terms: ["toing"], window: WINDOW, maxPages: 5 }, ctx), (e: SourceError) => e.kind === "transient");
+  assert.equal(tikhubError(429, { detail: "slow down" }).message, "TikHub 429: slow down");
+});
+
 test("TikTok: publish-time preset from the window, offset paging, ads dropped, ids match API Direct", async () => {
   assert.equal(tiktokPublishTime(20 * 3_600_000), "1");
   assert.equal(tiktokPublishTime(6 * 86_400_000), "7");

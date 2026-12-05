@@ -94,9 +94,10 @@ export function createTikhubSearch(apiKey: string): Partial<Record<PaidSourceId,
         try {
           page = v2 ? await xPageV2(ctx, apiKey, keyword, cursor, req.signal) : await xPageV1(ctx, apiKey, keyword, cursor, req.signal);
         } catch (e) {
-          // The second search refused for this key (403: not in the key's scopes): report the first
-          // search's failure, not a key problem, so X isn't flagged as misconfigured.
-          if (v2 && e instanceof SourceError && e.kind === "auth" && firstError) e = firstError;
+          // The second search refused (403: not in the key's scopes) or throttled (429): report the
+          // first search's failure. A refusal isn't a key problem, and a 429 would postpone the job
+          // without spending an attempt, so a search that keeps failing would retry forever.
+          if (v2 && firstError && e instanceof SourceError && (e.kind === "auth" || e.kind === "rate_limited")) e = firstError;
           const transient = e instanceof SourceError && e.kind === "transient";
           if (transient && !v2) {
             v2 = true;
