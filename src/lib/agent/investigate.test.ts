@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { claudeChatUrl, connectorRequest } from "./investigate.ts";
+import { claudeChatUrl, connectorRequest, investigateTargets } from "./investigate.ts";
 
 const ID = "8d0c1a52-4c1e-4f7e-9a51-2f4d7e6b3c10";
 
@@ -28,4 +28,13 @@ test("prefilled chat link", () => {
   const url = claudeChatUrl(m);
   assert.ok(url.startsWith("https://claude.ai/new?q=Investigate%20Heardex%20issue"));
   assert.equal(decodeURIComponent(url.split("?q=")[1]!), m);
+});
+
+test("investigate opens the connected apps, most recent first, with the request typed in where possible", () => {
+  const m = connectorRequest({ id: ID, title: "x", product: "toing" });
+  const t = investigateTargets(["ChatGPT", "Claude", "ChatGPT", "VS Code", "an app on your computer"], m);
+  assert.deepEqual(t.map((x) => x.app), ["ChatGPT", "Claude", "VS Code", "your editor"]);
+  assert.ok(t[0]!.url!.startsWith("https://chatgpt.com/?q=Investigate"));
+  assert.equal(t[1]!.url, claudeChatUrl(m));
+  assert.equal(t[2]!.url, null);
 });

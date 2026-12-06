@@ -31,7 +31,7 @@ export const PRODUCT: ProductPage[] = [
       { title: "Every mention, sorted", body: "Each relevant mention gets a sentiment and a category: bug report, feature request, usability, pricing or performance complaint, security concern, support question, testimonial, comparison with a competitor, or general talk. You can correct any of them, and the correction is kept." },
       { title: "Same problem, one issue", body: "Ten people describing the same crash in different words become one issue, with every report behind it, the platforms it came from, when it started and whether it's growing." },
       { title: "Ranked by evidence", body: "Priority starts from what was measured: how many people reported it, how fast it's growing and whether it keeps coming back. What the AI inferred, such as severity and the affected area, is shown separately so you can tell fact from guess." },
-      { title: "Straight to the cause", body: <>On any issue, “Investigate with Claude” opens your own Claude with the issue and its reports. Claude reads them through the <Link href="/product/mcp" className="hx-faq-link">Heardex MCP</Link>, looks for the cause in your code and suggests a fix, asking before it changes anything.</> },
+      { title: "Straight to the cause", body: <>On any issue, “Investigate” opens the AI app you connected (Claude, ChatGPT, Cursor and others) with the issue ready. It reads the reports through the <Link href="/product/mcp" className="hx-faq-link">Heardex MCP</Link>, looks for the cause in your code and suggests a fix.</> },
     ],
     steps: [
       "Heardex collects public mentions of your keywords and checks each one is really about your product.",
@@ -127,14 +127,14 @@ export const PRODUCT: ProductPage[] = [
     lede: "Connect Heardex once to Claude, ChatGPT, Gemini, Cursor or VS Code, and it can read your product's feedback and issues. Ask questions in plain words, or send an issue to Claude to look for the cause in your code.",
     blocks: [
       { title: "Ask in plain words", body: "“What are the top complaints this week?” “Summarize the bug reports and where they come from.” “Which platforms talk about us the most?” The app answers from your real data, with links to the posts." },
-      { title: "Investigate in your code", body: "“Investigate with Claude” on an issue gives Claude the issue, every report and its priority. In Claude Code it can then search your repository for the cause and suggest a fix. It asks before changing anything." },
+      { title: "Investigate in your code", body: "“Investigate” on an issue opens your connected AI app with the issue, every report and its priority. In a coding tool it can then search your repository for the cause and suggest a fix." },
       { title: "Read-only and revocable", body: "The app sees only the workspace you approve and can't change your settings or data; it only sends back reports for tasks you start. You can see every connected account and revoke access at once." },
       { title: "One address, every app", body: "Heardex speaks the open Model Context Protocol (MCP). Claude on the web, the desktop app and Claude Code, ChatGPT, Gemini, Cursor and VS Code all connect to the same address and sign in to Heardex the same way." },
     ],
     steps: [
       "Add Heardex's MCP address in your AI app (in Claude, Settings → Claude in Heardex does it for you).",
       "Sign in to Heardex and approve one workspace.",
-      "Ask about your feedback, or click “Investigate with Claude” on an issue.",
+      "Ask about your feedback, or click “Investigate” on an issue.",
     ],
     plans: () => ["Included on every plan, Free included."],
     limits: ["The AI app's usage counts toward your own plan with that app, not Heardex's."],

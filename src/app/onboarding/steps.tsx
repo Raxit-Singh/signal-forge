@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const STEPS = ["Product", "Keywords", "Platforms", "History"] as const;
+export const STEPS = ["Product", "Plan", "Keywords", "Platforms", "History"] as const;
 
 /** Numbered progress: done steps get a check, the current one the signal red. */
 export function Stepper({ step }: { step: number }) {

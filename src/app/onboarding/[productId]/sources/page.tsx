@@ -14,7 +14,7 @@ export default async function SourcesStep({ params }: { params: Promise<{ produc
   const sources = sourceSetup().filter((x) => x.configured);
   return (
     <>
-      <StepHeader step={3} title="Where we listen"
+      <StepHeader step={4} title="Where we listen"
         description={<>Heardex checks these {sources.length} platforms for {product.name} around the clock. Nothing to connect or configure.</>} />
       <div className="grid gap-6">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Platforms">

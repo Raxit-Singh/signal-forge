@@ -178,7 +178,7 @@ export function ClaudeClip() {
         <div className="grid gap-2 border-t border-[var(--line)] pt-4 text-[13px]">
           {["“Crashes every time my note is longer than 40 pages.”", "“Lost an hour of work when export froze.”", "“Falls over on big docs.”"].map((q) => <p key={q} className="text-[var(--muted)]">{q}</p>)}
         </div>
-        <span className="hx-button w-fit !min-h-11 !px-5 !text-[15px]">Investigate with Claude</span>
+        <span className="hx-button w-fit !min-h-11 !px-5 !text-[15px]">Investigate in Claude</span>
       </div>
       <div className="hx-panel overflow-hidden bg-[#0a0a0b]">
         <div className="flex h-10 items-center gap-2 border-b border-[var(--line)] px-4 text-[12px] text-[var(--muted)]">

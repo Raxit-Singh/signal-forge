@@ -38,7 +38,7 @@ export default async function HistoryStep({ params }: { params: Promise<{ produc
   return (
     <RealtimeProvider workspaceId={product.workspace_id} productId={product.id}>
       <StepHeader
-        step={4}
+        step={5}
         title="Historical search"
         description="Find what people have already said about your product."
       />

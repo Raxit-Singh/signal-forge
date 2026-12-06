@@ -114,18 +114,10 @@ test("Claude connection, read-only MCP with workspace isolation, Investigate wit
   test.setTimeout(180_000);
   await page.goto(await signInPath(user!.email, "/settings/agent"));
   const main = page.locator("#main");
-  // Simple card: one state and a Connect button; technical details only under "Having trouble connecting?".
+  // Short MCP card: state, the URL to copy and one line per app.
   await expect(main.getByTestId("claude-state")).toHaveText("Not connected");
-  await expect(main.getByTestId("claude-fallback")).not.toHaveAttribute("open", "");
-  await expect(main.getByText("claude mcp add", { exact: false })).toBeHidden();
-  await main.getByRole("button", { name: "Connect Claude" }).click();
-  const dialog = page.getByRole("dialog", { name: "Connect Claude" });
-  await expect(dialog.getByLabel("Heardex address for Claude")).toHaveValue(`${BASE}/api/mcp`);
-  await expect(dialog.getByRole("link", { name: "Open Claude" })).toHaveAttribute("href", "https://claude.ai/customize/connectors");
-  await expect(dialog.getByRole("status")).toContainText("Waiting for Claude");
-  await dialog.getByRole("button", { name: "Close" }).click();
-  await main.getByTestId("claude-fallback").locator("summary").click();
-  await expect(main.getByTestId("claude-fallback")).toContainText("claude mcp add --transport http heardex");
+  await expect(main.getByText(`${BASE}/api/mcp`).first()).toBeVisible();
+  await expect(main.getByText("claude mcp add --transport http heardex", { exact: false })).toBeVisible();
   await classify(page);
 
   // --- Connect Claude (OAuth 2.1 + PKCE), then the MCP server.
@@ -175,19 +167,13 @@ test("Claude connection, read-only MCP with workspace isolation, Investigate wit
   // --- Connection status.
   await page.goto("/settings/agent");
   await expect(main.getByTestId("claude-state")).toHaveText("Connected");
-  await expect(main.getByRole("button", { name: "Connect Claude" })).toHaveCount(0);
-  await expect(main.getByTestId("agent-readiness")).toContainText("Claude has connected");
 
-  // --- Investigate with Claude: a handoff to the user's own Claude; nothing is created or sent by Heardex.
+  // --- Investigate: opens the app connected through MCP (this test's client returns to localhost, so it's "your editor":
+  // no web link, the request is copied). Nothing is created or sent by Heardex.
   await page.goto("/feedback");
   const bugCard = main.getByTestId("feedback-issue").filter({ hasText: "Bug reports" });
-  const popup = page.waitForEvent("popup");
+  await expect(bugCard.getByTestId("investigate-claude")).toHaveText("Investigate in your editor");
   await bugCard.getByTestId("investigate-claude").click();
-  const chatUrl = (await popup).url();
-  expect(chatUrl).toMatch(/^https:\/\/claude\.ai\/new\?q=Investigate%20Heardex%20issue/);
-  const typed = decodeURIComponent(new URL(chatUrl).searchParams.get("q") ?? "");
-  expect(typed).toContain(`issue_id "${bug.id}"`);
-  expect(typed).toContain("Ask me before changing any code.");
   expect(await adminSelect<unknown[]>(`agent_tasks?cluster_id=eq.${bug.id}&select=id`), "no task is created").toEqual([]);
   void feature;
 

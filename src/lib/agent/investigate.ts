@@ -25,3 +25,27 @@ export function connectorRequest(i: IssueRef): string {
 
 /** claude.ai link with the request typed in. */
 export const claudeChatUrl = (message: string) => `${CLAUDE_NEW_CHAT}?q=${encodeURIComponent(message)}`;
+
+/**
+ * Where "Investigate" opens for each connected app (names from appForRedirect).
+ * Links that type the request in aren't documented by every app, so the request is always copied too.
+ * null: no web link; the request is copied to paste into the app.
+ */
+const OPEN: Record<string, ((m: string) => string) | string | null> = {
+  Claude: claudeChatUrl,
+  ChatGPT: (m) => `https://chatgpt.com/?q=${encodeURIComponent(m)}`,
+  Perplexity: (m) => `https://www.perplexity.ai/search?q=${encodeURIComponent(m)}`,
+  "Le Chat": (m) => `https://chat.mistral.ai/chat?q=${encodeURIComponent(m)}`,
+  Gemini: "https://gemini.google.com/app",
+  Cursor: (m) => `cursor://anysphere.cursor-deeplink/prompt?text=${encodeURIComponent(m)}`,
+};
+
+export interface InvestigateTarget { app: string; url: string | null }
+
+/** One target per connected app, in the order given (most recently used first). */
+export function investigateTargets(apps: string[], message: string): InvestigateTarget[] {
+  return [...new Set(apps)].map((app) => {
+    const o = OPEN[app];
+    return { app: app === "an app on your computer" ? "your editor" : app, url: typeof o === "function" ? o(message) : o ?? null };
+  });
+}

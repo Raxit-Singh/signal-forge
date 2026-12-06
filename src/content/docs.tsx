@@ -261,7 +261,7 @@ export const DOCS: Doc[] = [
         <h2>Priority</h2>
         <p>Priority starts from what was measured: the number of distinct people reporting it, whether it&apos;s growing, and whether it keeps coming back. What the AI inferred, such as how severe it seems and which area of the product it affects, is shown separately. Claude can read the full reasoning through the <A href="/docs/mcp">connector</A>.</p>
         <h2>Working through issues</h2>
-        <p>Mark an issue acknowledged, resolved or dismissed. On any issue, “Investigate with Claude” sends it to your own Claude to look for the cause in your code.</p>
+        <p>Mark an issue acknowledged, resolved or dismissed. On any issue, “Investigate” opens it in the AI app you connected through MCP, to look for the cause in your code.</p>
       </>
     ),
   },

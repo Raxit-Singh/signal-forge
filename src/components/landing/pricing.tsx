@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useStart } from "@/components/marketing/signed-in";
+import { useSignedIn, useStart } from "@/components/marketing/signed-in";
 import { useRef, useState } from "react";
 import NumberFlow from "@number-flow/react";
 import { formatPrice, intervalPrice, type BillingInterval, type Plan } from "@/lib/domain/plans";
@@ -26,6 +26,12 @@ function lines(p: Plan) {
 /** After the story: the plans, side by side, monthly or yearly. The one that tracks competitors is lit. */
 export function Pricing({ plans, start: signedOut }: { plans: Plan[]; start: { href: string; label: string } }) {
   const start = useStart(signedOut);
+  const signedIn = useSignedIn();
+  // A paid plan goes to its checkout: through sign-up and onboarding's plan step, or straight to billing when signed in.
+  const choose = (p: Plan) => p.priceCentsMonthly === 0 ? start.href
+    : signedIn ? `/settings/billing?upgrade=${p.id}&interval=${interval}`
+    : signedOut.href === "/signup" ? `/start?plan=${p.id}&interval=${interval}`
+    : start.href;
   const [interval, setBilling] = useState<BillingInterval>("month");
   const grid = useRef<HTMLOListElement>(null);
   const frame = useRef(0);
@@ -109,9 +115,13 @@ export function Pricing({ plans, start: signedOut }: { plans: Plan[]; start: { h
                   <li key={l} className="flex gap-2.5"><svg viewBox="0 0 16 16" className="hx-plan-tick" aria-hidden><path d="m3.5 8.5 3 3 6-7" /></svg>{l}</li>
                 ))}
               </ul>
-              <Link href={start.href} className={`hx-nav hx-rise hx-fill mt-auto justify-center${p.id === lit ? " is-primary" : " is-quiet"}`}>
-                {free ? start.label : `Choose ${p.name}`}
-              </Link>
+              {(() => {
+                const href = choose(p);
+                const cls = `hx-nav hx-rise hx-fill mt-auto justify-center${p.id === lit ? " is-primary" : " is-quiet"}`;
+                const label = free ? start.label : `Choose ${p.name}`;
+                // /start sets a cookie in a route handler, so it needs a full page request.
+                return href.startsWith("/start") ? <a href={href} className={cls}>{label}</a> : <Link href={href} className={cls}>{label}</Link>;
+              })()}
             </li>
           );
         })}

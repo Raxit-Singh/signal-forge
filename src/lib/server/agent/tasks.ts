@@ -8,7 +8,7 @@ import {
 import { fireRoutine } from "@/lib/agent/routine";
 import { getPullRequest, installationToken, pullRequestsSince } from "@/lib/agent/github-app";
 import { mockAllowed } from "@/lib/ai/mock";
-import { resourceUrl } from "@/lib/agent/oauth";
+import { appForRedirect, resourceUrl } from "@/lib/agent/oauth";
 import { serverEnv } from "@/lib/server/env";
 import { publicEnv } from "@/lib/env";
 import { decryptKey } from "@/lib/server/ai/secrets";
@@ -368,12 +368,16 @@ export async function agentReportImplementation(admin: SupabaseClient, who: McpP
  * Whether Claude is connected to the workspace through the Heardex connector: an
  * approved, unrevoked grant from Claude (the Claude Code channel's sign-in doesn't count).
  */
-export async function claudeConnected(admin: SupabaseClient, workspaceId: string): Promise<boolean> {
-  const { data: grants } = await admin.from("oauth_grants").select("client_id").eq("workspace_id", workspaceId).is("revoked_at", null);
+/** The AI apps connected to the workspace through MCP, most recently used first (named from their OAuth redirect). */
+export async function connectedApps(admin: SupabaseClient, workspaceId: string): Promise<string[]> {
+  const { data: grants } = await admin.from("oauth_grants").select("client_id, created_at, last_used_at").eq("workspace_id", workspaceId).is("revoked_at", null);
   const ids = [...new Set((grants ?? []).map((g) => g.client_id as string))];
-  if (!ids.length) return false;
-  const { count } = await admin.from("oauth_clients").select("client_id", { count: "exact", head: true }).in("client_id", ids).neq("client_name", CHANNEL_CLIENT_NAME);
-  return (count ?? 0) > 0;
+  if (!ids.length) return [];
+  const { data: clients } = await admin.from("oauth_clients").select("client_id, redirect_uris").in("client_id", ids).neq("client_name", CHANNEL_CLIENT_NAME);
+  const app = new Map((clients ?? []).map((c) => [c.client_id as string, appForRedirect(((c.redirect_uris as string[]) ?? [])[0] ?? "")]));
+  const when = (g: { created_at: unknown; last_used_at: unknown }) => String(g.last_used_at ?? g.created_at ?? "");
+  return [...new Set([...(grants ?? [])].sort((a, b) => when(b).localeCompare(when(a)))
+    .map((g) => app.get(g.client_id as string)).filter((a): a is string => !!a))];
 }
 
 /** Whether a Heardex channel is signed in for the workspace, and listening right now (polled recently). */

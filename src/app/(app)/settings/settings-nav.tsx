@@ -19,7 +19,7 @@ const GROUPS: Array<{ label: string; items: Array<{ href: string; label: string;
   {
     label: "Intelligence",
     items: [
-      { href: "/settings/agent", label: "AI apps", hint: "Claude, ChatGPT, Cursor and more", icon: Bot },
+      { href: "/settings/agent", label: "MCP", hint: "Use Heardex in any AI app", icon: Bot },
     ],
   },
   {

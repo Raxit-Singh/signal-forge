@@ -49,10 +49,12 @@ test("alias list rules", () => {
 test("password policy and confirmation", () => {
   assert.equal(signUpSchema.safeParse({ email: "a@b.co", password: "short1" }).success, false);
   assert.equal(signUpSchema.safeParse({ email: "a@b.co", password: "longenoughbutnodigits" }).success, false);
-  const ok = signUpSchema.safeParse({ email: " A@B.CO ", password: "correct horse 9" });
+  assert.equal(signUpSchema.safeParse({ email: "a@b.co", password: "correct horse 9" }).success, false, "needs an uppercase letter");
+  assert.equal(signUpSchema.safeParse({ email: "a@b.co", password: "CorrectHorse9" }).success, false, "needs a special character");
+  const ok = signUpSchema.safeParse({ email: " A@B.CO ", password: "Correct horse 9" });
   assert.ok(ok.success);
   assert.equal(ok.data.email, "a@b.co");
-  const mismatch = newPasswordSchema.safeParse({ password: "abcdefghij1", confirm: "abcdefghij2" });
+  const mismatch = newPasswordSchema.safeParse({ password: "Abcdefghij1!", confirm: "Abcdefghij2!" });
   assert.equal(mismatch.success, false);
   assert.equal(fieldErrors(mismatch.error!).confirm, "Passwords don't match.");
 });

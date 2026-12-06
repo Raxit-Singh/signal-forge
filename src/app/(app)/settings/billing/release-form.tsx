@@ -20,11 +20,12 @@ export function ReleaseHeldForm({ workspaceId, held, remaining }: { workspaceId:
   );
 }
 
-export function CheckoutButton({ workspaceId, planId, interval, label }: { workspaceId: string; planId: string; interval: "month" | "year"; label: string }) {
+export function CheckoutButton({ workspaceId, planId, interval, label, returnTo }: { workspaceId: string; planId: string; interval: "month" | "year"; label: string; returnTo?: string }) {
   const [state, action] = useActionState(startCheckoutAction, idle);
   return (
     <form action={action} className="grid gap-2">
       <input type="hidden" name="workspaceId" value={workspaceId} />
+      {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       <input type="hidden" name="planId" value={planId} />
       <input type="hidden" name="interval" value={interval} />
       <SubmitButton size="sm" className="w-full" pendingLabel="Opening checkout…">{label}</SubmitButton>

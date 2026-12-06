@@ -59,7 +59,7 @@ export default async function KeywordsStep({ params }: { params: Promise<{ produ
   return (
     <>
       <StepHeader
-        step={2}
+        step={3}
         title="Keywords to listen for"
         description="We'll collect posts that mention these words. Your product name is always on."
       />

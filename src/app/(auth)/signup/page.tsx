@@ -16,8 +16,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
   return (
     <div className="grid gap-6">
       <div className="grid gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">Create your account</h1>
-        <p className="text-muted-foreground">Track where people talk about your product. Free plan, no card needed.</p>
+        <h1 className="text-xl font-semibold tracking-tight">Sign up for Heardex</h1>
       </div>
       {earlyAccessList() && (
         <p role="status" className="rounded-md border px-3 py-2.5 text-[13px] text-muted-foreground">

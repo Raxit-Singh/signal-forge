@@ -75,7 +75,7 @@ export async function createProductAction(_: ActionState, formData: FormData): P
   if (error) return productWriteError(error, "createProduct");
 
   (await cookies()).set(PRODUCT_COOKIE, data.id as string, await rememberOptions(COOKIE_OPTS));
-  redirect(`/onboarding/${data.id}/keywords`);
+  redirect(`/onboarding/${data.id}/plan`);
 }
 
 export async function updateProductAction(_: ActionState, formData: FormData): Promise<ActionState> {

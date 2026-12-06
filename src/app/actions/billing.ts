@@ -11,7 +11,11 @@ import { customerFor, dodo, dodoEnabled } from "@/lib/server/billing/dodo";
 import { site } from "@/lib/server/agent/http";
 
 const LIVE = ["active", "trialing", "past_due", "unpaid", "paused"];
-const checkoutSchema = z.object({ workspaceId: z.uuid(), planId: z.string().min(1).max(40), interval: z.enum(["month", "year"]).default("month") });
+const checkoutSchema = z.object({
+  workspaceId: z.uuid(), planId: z.string().min(1).max(40), interval: z.enum(["month", "year"]).default("month"),
+  // Onboarding sends people back to its own plan step; anything else returns to billing.
+  returnTo: z.string().regex(/^\/onboarding\/[0-9a-f-]{36}\/plan$/).optional().catch(undefined),
+});
 
 /** The plan's Dodo product for the billing interval (null: not sold that way yet). */
 const productFor = (plan: { dodo_product_id: unknown; dodo_yearly_product_id: unknown }, interval: "month" | "year") =>
@@ -51,8 +55,8 @@ export async function startCheckoutAction(_: ActionState, formData: FormData): P
       product_cart: [{ product_id: product, quantity: 1 }],
       customer: { customer_id: customer },
       metadata: { workspace_id: parsed.data.workspaceId, plan_id: plan.id as string, interval: parsed.data.interval },
-      return_url: `${site()}/settings/billing?checkout=done`,
-      cancel_url: `${site()}/settings/billing?checkout=cancelled`,
+      return_url: `${site()}${parsed.data.returnTo ?? "/settings/billing"}?checkout=done`,
+      cancel_url: `${site()}${parsed.data.returnTo ?? "/settings/billing"}?checkout=cancelled`,
       feature_flags: { allow_discount_code: true },
     });
     url = session.checkout_url ?? "";

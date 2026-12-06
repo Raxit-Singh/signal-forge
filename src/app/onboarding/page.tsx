@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { History, Package, Radar, Tags } from "lucide-react";
+import { CreditCard, History, Package, Radar, Tags } from "lucide-react";
 import { getActiveWorkspace, getProducts } from "@/lib/server/session";
 import { Card, CardContent } from "@/components/ui/primitives";
 import { CreateWorkspaceForm } from "./workspace-form";
 
 export const metadata: Metadata = { title: "Set up your workspace" };
 
-const ROUTE_FOR_STEP: Record<number, string> = { 2: "keywords", 3: "sources", 4: "scan", 5: "scan" };
+const ROUTE_FOR_STEP: Record<number, string> = { 2: "plan", 3: "sources", 4: "scan", 5: "scan" };
 
 const AHEAD = [
   { icon: Package, title: "Your product", text: "Name and website" },
+  { icon: CreditCard, title: "Plan", text: "Free or paid" },
   { icon: Tags, title: "Keywords", text: "What people call it" },
   { icon: Radar, title: "Platforms", text: "Where we listen" },
   { icon: History, title: "History", text: "How far back to look" },
@@ -42,8 +43,8 @@ export default async function OnboardingIndex() {
         </CardContent>
       </Card>
       <section aria-label="What comes next" className="grid gap-3">
-        <h2 className="text-[13px] text-muted-foreground">Next, four short steps</h2>
-        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <h2 className="text-[13px] text-muted-foreground">Next, five short steps</h2>
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {AHEAD.map((a, i) => (
             <li key={a.title} className="panel rise grid gap-3 rounded-xl p-4" style={{ ["--d" as string]: `${160 + i * 60}ms` }}>
               <span className="flex items-center justify-between">

@@ -39,7 +39,10 @@ export const passwordSchema = z
   .string()
   .min(10, { error: "Use at least 10 characters." })
   .max(72, { error: "Use at most 72 characters." })
-  .refine((p) => /[A-Za-z]/.test(p) && /[0-9]/.test(p), { error: "Include at least one letter and one number." });
+  .refine((p) => /[A-Z]/.test(p), { error: "Include an uppercase letter." })
+  .refine((p) => /[a-z]/.test(p), { error: "Include a lowercase letter." })
+  .refine((p) => /[0-9]/.test(p), { error: "Include a number." })
+  .refine((p) => /[^A-Za-z0-9]/.test(p), { error: "Include a special character." });
 
 export const signInSchema = z.object({
   email: emailSchema,

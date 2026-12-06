@@ -34,8 +34,10 @@ export function SignInForm({ next }: { next?: string }) {
 
 const RULES = [
   { label: "At least 10 characters", test: (p: string) => p.length >= 10 },
-  { label: "A letter", test: (p: string) => /[A-Za-z]/.test(p) },
+  { label: "Uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
+  { label: "Lowercase letter", test: (p: string) => /[a-z]/.test(p) },
   { label: "A number", test: (p: string) => /[0-9]/.test(p) },
+  { label: "Special character", test: (p: string) => /[^A-Za-z0-9]/.test(p) },
 ];
 
 export function SignUpForm({ next }: { next?: string }) {
@@ -72,7 +74,6 @@ export function SignUpForm({ next }: { next?: string }) {
         </ul>
       </div>
       <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
-      <p className="text-xs text-muted-foreground">We&apos;ll email you a link to confirm your address before you can sign in.</p>
     </form>
   );
 }
@@ -113,7 +114,7 @@ export function ResetPasswordForm() {
     <form action={action} className="grid gap-4" noValidate>
       <FormMessage state={state} />
       <Field name="password" label="New password" type="password" autoComplete="new-password" required autoFocus state={state}
-        hint="At least 10 characters, with a letter and a number." />
+        hint="At least 10 characters, with uppercase, lowercase, a number and a special character." />
       <Field name="confirm" label="Confirm new password" type="password" autoComplete="new-password" required state={state} />
       <SubmitButton pendingLabel="Saving…">Update password</SubmitButton>
     </form>
