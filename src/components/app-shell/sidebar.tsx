@@ -183,7 +183,7 @@ export function Sidebar({ current, workspaces, products, activeProductId, counts
   const SettingsIcon = settings.icon;
   const onSettings = isActive(pathname, "/settings");
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col gap-5 overflow-y-auto border-r bg-gradient-to-b from-foreground/[0.03] to-transparent px-3 py-5 md:flex print:hidden">
+    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col gap-5 overflow-y-auto bg-transparent px-3 py-5 md:flex print:hidden">
       <Link href="/overview" className="flex items-center gap-2.5 px-2" aria-label="Heardex home">
         <Mark />
         <span className="text-[17px] font-semibold tracking-[-0.03em]">heardex</span>

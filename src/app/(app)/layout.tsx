@@ -78,7 +78,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         plan={usage ? { name: usage.planName, used: usage.mentionsConsumed, allowance: usage.mentionAllowance, upgrade: usage.planName.toLowerCase() === "free" } : null}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Suspense fallback={<div className="h-12 border-b" />}>
+        <Suspense fallback={<div className="h-14" />}>
           <Topbar
             email={user.email ?? ""}
             current={current}
