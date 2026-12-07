@@ -20,7 +20,7 @@ export function ReleaseHeldForm({ workspaceId, held, remaining }: { workspaceId:
   );
 }
 
-export function CheckoutButton({ workspaceId, planId, interval, label, returnTo }: { workspaceId: string; planId: string; interval: "month" | "year"; label: string; returnTo?: string }) {
+export function CheckoutButton({ workspaceId, planId, interval, label, returnTo, variant = "default" }: { workspaceId: string; planId: string; interval: "month" | "year"; label: string; returnTo?: string; variant?: "default" | "secondary" }) {
   const [state, action] = useActionState(startCheckoutAction, idle);
   return (
     <form action={action} className="grid gap-2">
@@ -28,20 +28,20 @@ export function CheckoutButton({ workspaceId, planId, interval, label, returnTo 
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       <input type="hidden" name="planId" value={planId} />
       <input type="hidden" name="interval" value={interval} />
-      <SubmitButton size="sm" className="w-full" pendingLabel="Opening checkout…">{label}</SubmitButton>
+      <SubmitButton variant={variant} className="h-10 w-full" pendingLabel="Opening checkout…">{label}</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
 }
 
-export function ChangePlanButton({ workspaceId, planId, interval, label }: { workspaceId: string; planId: string; interval: "month" | "year"; label: string }) {
+export function ChangePlanButton({ workspaceId, planId, interval, label, variant = "default" }: { workspaceId: string; planId: string; interval: "month" | "year"; label: string; variant?: "default" | "secondary" }) {
   const [state, action] = useActionState(changePlanAction, idle);
   return (
     <form action={action} className="grid gap-2">
       <input type="hidden" name="workspaceId" value={workspaceId} />
       <input type="hidden" name="planId" value={planId} />
       <input type="hidden" name="interval" value={interval} />
-      <SubmitButton size="sm" className="w-full" pendingLabel="Changing plan…">{label}</SubmitButton>
+      <SubmitButton variant={variant} className="h-10 w-full" pendingLabel="Opening payment…">{label}</SubmitButton>
       <FormMessage state={state} />
     </form>
   );

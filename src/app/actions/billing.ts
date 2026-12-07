@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { APIError } from "dodopayments";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -87,6 +88,7 @@ export async function changePlanAction(_: ActionState, formData: FormData): Prom
   if (!plan || !product) return failure(`That plan can't be bought ${parsed.data.interval === "year" ? "yearly" : "online"} yet.`);
   if (sub?.provider !== "dodo" || !sub.provider_subscription_id || !LIVE.includes(sub.status as string)) return failure("There's no subscription to change: choose a plan first.");
   const every = parsed.data.interval === "year" ? "yearly" : "monthly";
+  let link: string | null = null;
   try {
     const current = await dodo().subscriptions.retrieve(sub.provider_subscription_id as string);
     if (current.product_id === product) return { status: "error", message: `You're already on ${plan.name}, billed ${every}.` };
@@ -97,16 +99,31 @@ export async function changePlanAction(_: ActionState, formData: FormData): Prom
     if (!toYearly && (samePlan || Number(plan.price_cents_monthly) <= Number(now?.price_cents_monthly ?? 0))) {
       return failure("You can only move to a bigger plan (or to yearly billing). To go smaller, cancel your subscription and choose the smaller plan when it ends.");
     }
-    await dodo().subscriptions.changePlan(sub.provider_subscription_id as string, {
-      product_id: product, quantity: 1, proration_billing_mode: "prorated_immediately",
-    });
+    // If the payment for the change fails, the subscription stays on its current plan (never on hold on the new one).
+    const change = {
+      product_id: product, quantity: 1, proration_billing_mode: "prorated_immediately", effective_at: "immediately", on_payment_failure: "prevent_change",
+    } as const;
+    try {
+      // The customer pays the difference on Dodo's checkout page, where their bank can ask them to confirm.
+      // A saved card charged without them fails for large amounts (Indian cards: over ₹15,000 needs the cardholder).
+      const r = await dodo().subscriptions.changePlan(sub.provider_subscription_id as string, {
+        ...change, collect_via_payment_link: true, return_url: `${site()}/settings/billing?checkout=done`,
+      });
+      link = r.payment_link ?? null;
+    } catch (e) {
+      // Payment links for plan changes aren't enabled for this business: charge the saved card instead.
+      if (!(e instanceof APIError) || !e.status || e.status >= 500 || e.status === 409) throw e;
+      logServerError("changePlan payment link", e);
+      await dodo().subscriptions.changePlan(sub.provider_subscription_id as string, change);
+    }
   } catch (e) {
     logServerError("changePlan", e);
     return failure("Couldn't change the plan. Nothing was charged; try again in a moment.");
   }
-  // The plan itself changes when Dodo confirms it (subscription.plan_changed webhook).
+  if (link) redirect(link);
+  // The plan itself changes when Dodo confirms the payment (subscription.plan_changed webhook).
   revalidatePath("/settings/billing");
-  return { status: "success", message: `Switching to ${plan.name}, billed ${every}. It applies as soon as the payment goes through, usually within seconds.` };
+  return { status: "success", message: `Upgrading to ${plan.name}, billed ${every}. It applies once the payment goes through. If your bank declines it, you stay on your current plan.` };
 }
 
 const portalSchema = z.object({ workspaceId: z.uuid() });

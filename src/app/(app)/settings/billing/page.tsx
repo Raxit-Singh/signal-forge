@@ -102,7 +102,9 @@ export default async function BillingSettings({ searchParams }: { searchParams: 
           )}
           <div className="flex flex-wrap items-center gap-2">
             {next && (
-              <UpgradeDialog label={`Upgrade to ${next.name}`} defaultOpen={!!upgrade && higher.some((p) => p.id === upgrade)}
+              <UpgradeDialog label={`Upgrade to ${next.name}`} currentName={current.name}
+                footnote={online && dodoMode() === "test" ? "Test mode: pay with card 4242 4242 4242 4242. Nothing is charged." : "Payments are handled by Dodo Payments. Cancel any time in Manage billing."}
+                defaultOpen={!!upgrade && higher.some((p) => p.id === upgrade)}
                 plans={higher} priced={priced} workspaceId={workspace.id} mode={subscribed ? "change" : "checkout"}
                 highlight={upgrade ?? next.id} initialInterval={asked === "year" ? "year" : currentInterval} disabled={blocked} />
             )}
