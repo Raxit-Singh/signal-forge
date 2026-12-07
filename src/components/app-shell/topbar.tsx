@@ -235,7 +235,7 @@ export function Topbar(props: {
   const page = NAV.find((n) => pathname === n.href || pathname.startsWith(`${n.href}/`));
   const product = props.products.find((p) => p.id === props.activeProductId);
   return (
-    <header className="sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b bg-background/80 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:px-6 lg:px-8 print:hidden">
+    <header className="sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b bg-foreground/[0.015] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-2xl sm:px-6 lg:px-8 print:hidden">
       <MobileNav current={props.current} workspaces={props.workspaces} products={props.products} activeProductId={props.activeProductId} counts={props.counts} />
       <nav aria-label="Breadcrumb" className="flex min-w-0 shrink items-center gap-1.5 text-[13px]">
         {product && <span className="max-w-40 truncate text-muted-foreground">{product.name}</span>}

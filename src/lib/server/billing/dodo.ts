@@ -61,6 +61,8 @@ async function planByProduct(admin: SupabaseClient): Promise<Map<string, string>
  * applied, so a failure is retried); replays are acknowledged without effect. Subscription events carry the whole
  * subscription and are applied in Dodo's order (the event timestamp).
  */
+const START_NOW = new Set(["subscription.active", "subscription.plan_changed", "subscription.renewed", "subscription.unpaused"]);
+
 export async function handleDodoEvent(admin: SupabaseClient, event: DodoEvent): Promise<string> {
   const { data: seen } = await admin.from("billing_events").select("processed_at").eq("id", event.id).maybeSingle();
   if (seen?.processed_at) return "duplicate";
@@ -80,6 +82,12 @@ export async function handleDodoEvent(admin: SupabaseClient, event: DodoEvent): 
     p_cancel_at_period_end: u.cancelAtPeriodEnd, p_event_at: new Date(event.timestamp).toISOString(), p_deleted: u.ended,
   });
   if (error) throw new Error(`apply subscription: ${error.message}`); // not recorded: Dodo retries
+  // A plan that just became usable (paid, upgraded, payment fixed, renewed): searches that were blocked or backed off
+  // on the old limits run at the next scheduler tick instead of hours later.
+  if (!u.ended && u.status === "active" && START_NOW.has(event.type)) {
+    await admin.from("monitoring_queries").update({ next_run_at: new Date().toISOString() })
+      .eq("workspace_id", u.workspaceId).eq("enabled", true).gt("next_run_at", new Date().toISOString());
+  }
   return record(admin, event, u.workspaceId, String(result));
 }
 
