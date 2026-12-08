@@ -175,7 +175,7 @@ export default async function ReportPage({ params }: { params: Promise<{ reportI
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 print:grid-cols-2">
-        <Panel title="Sentiment" sub="Toward the product, classified mentions only." d={420}>
+        <Panel title="Sentiment"  d={420}>
           <div className="grid gap-4">
             <SentimentBar label="This week" n={d.current} />
             <SentimentBar label="Week before" n={d.previous} />
@@ -186,7 +186,7 @@ export default async function ReportPage({ params }: { params: Promise<{ reportI
             <li className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-foreground/75" aria-hidden />Positive</li>
           </ul>
         </Panel>
-        <Panel title="Feedback" sub="Classified posts this week, and the week before." d={480}>
+        <Panel title="Feedback" sub="This week vs last" d={480}>
           <ul className="grid grid-cols-3 gap-3">
             {fb.map((f) => (
               <li key={f.label} className="grid gap-1 rounded-xl bg-foreground/[0.03] p-3">
@@ -202,7 +202,7 @@ export default async function ReportPage({ params }: { params: Promise<{ reportI
       </div>
 
       <Panel title="Issues with activity this week" testId="report-issues" d={540}>
-        {d.issues.length === 0 ? <p className="text-[13px] text-muted-foreground">No grouped issues had posts this week.</p> : (
+        {d.issues.length === 0 ? <p className="text-[13px] text-muted-foreground">None this week</p> : (
           <ul className="grid gap-2 md:grid-cols-2">
             {d.issues.map((i) => {
               const hot = i.priority === "critical" || i.priority === "high";
@@ -263,10 +263,6 @@ export default async function ReportPage({ params }: { params: Promise<{ reportI
         </Panel>
       </div>
 
-      <p className="px-1 text-[12px] text-muted-foreground/80">
-        Counts are relevant, deduplicated mentions published in the period (UTC), from the same data as the dashboards, compared with the week before.
-        Highlights are written by fixed rules from these numbers, not by AI.
-      </p>
     </div>
   );
 }

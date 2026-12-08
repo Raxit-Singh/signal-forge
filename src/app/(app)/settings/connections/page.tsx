@@ -30,20 +30,17 @@ export default async function ConnectionsSettingsPage() {
           Google Play reviews
           {play ? <Badge tone="positive">Connected</Badge> : <Badge tone="neutral">Not connected</Badge>}
         </CardTitle>
-        <CardDescription>
-          Collect reviews of your Android app from your own Play Console. Heardex only reads, and you can disconnect at any time.
-        </CardDescription>
+        <CardDescription>Android app reviews · Read-only</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
         {play ? (
           <>
             <p className="text-[13px] text-muted-foreground">
-              Reading as {play.external_account}.
-              {product ? (pkg ? ` Collecting reviews of ${pkg} for ${product.name}.` : ` Add ${product.name}'s Google Play link below to collect its reviews.`) : ""}
+              Account: {play.external_account}{product && pkg ? ` · App: ${pkg}` : ""}
             </p>
             {canManage && <Disconnect workspaceId={workspace.id} provider="google_play" label="Disconnect Google Play" />}
           </>
-        ) : canManage ? <GooglePlayConnect workspaceId={workspace.id} /> : <p className="text-[13px] text-muted-foreground">A workspace admin can connect your Play Console.</p>}
+        ) : canManage ? <GooglePlayConnect workspaceId={workspace.id} /> : <p className="text-[13px] text-muted-foreground">Admins only</p>}
         {canManage && product && (
           <div className="border-t pt-4">
             <PlayStoreUrlForm key={playUrl ?? ""} productId={product.id} productName={product.name} url={playUrl} />

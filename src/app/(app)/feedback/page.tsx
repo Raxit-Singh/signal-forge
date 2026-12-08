@@ -19,6 +19,7 @@ import { StatusMenu } from "@/components/feedback/status-menu";
 import { InvestigationResult, type InvestigationView } from "@/components/ai/investigation-result";
 import { classifyNowAction, summarizeClusterAction } from "@/app/actions/ai";
 import { AgentIssueControls } from "@/components/agent/issue-controls";
+import { connectedApps } from "@/lib/server/agent/tasks";
 import { FeedbackTrendChart, PlatformMatrix, SentimentChart, Spark, type FeedbackDay } from "./feedback-charts";
 import {
   AGENT_CATEGORIES, CLUSTER_COLS, Evidence, IssueKind, PRIORITIES, PRIORITY_TONE, PriorityEvidence, STATUS_LABEL, TREND_LABEL, day, nameOf, type Cluster, type Member,
@@ -79,8 +80,9 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
   const period = range.label.toLowerCase();
   const head = () => supabase.from("mentions").select("id", { count: "exact", head: true }).eq("product_id", product.id).eq("dedup_kind", "original");
 
-  const [ai, daysRes, waitingRes, testRes, clustersRes, invRes, sourcesRes] = await Promise.all([
+  const [ai, apps, daysRes, waitingRes, testRes, clustersRes, invRes, sourcesRes] = await Promise.all([
     workspaceAvailability(createAdminClient(), workspace.id),
+    connectedApps(createAdminClient(), workspace.id),
     supabase.rpc("feedback_daily", { p_product_id: product.id, p_from: since, p_to: until, p_tz: tz }),
     head().eq("processing_status", "filtered").in("relevance_status", ["relevant", "pending", "user_relevant"]),
     head().eq("processing_status", "classified").like("ai_model", "test:%"),
@@ -124,17 +126,23 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
 
   // Evidence for each issue (members, newest first).
   const ids = clusters.map((c) => c.id);
-  const { data: memberRows } = ids.length
-    ? await supabase.from("feedback_cluster_members").select("cluster_id, mention_id").in("cluster_id", ids).limit(2000)
-    : { data: [] };
-  const mentionIds = [...new Set((memberRows ?? []).map((m) => m.mention_id as string))];
-  const { data: mentionRows } = mentionIds.length
-    ? await supabase.from("mentions").select("id, title, content, source, source_url, published_at, author_display").in("id", mentionIds)
-    : { data: [] };
-  const mentionById = new Map(((mentionRows ?? []) as Member[]).map((m) => [m.id, m]));
-  const membersOf = (clusterId: string) => (memberRows ?? []).filter((m) => m.cluster_id === clusterId)
-    .map((m) => mentionById.get(m.mention_id as string)).filter((m): m is Member => !!m)
-    .sort((a, b) => b.published_at.localeCompare(a.published_at));
+  // One request: the posts come embedded with the membership rows (a list of hundreds of ids in the
+  // URL was too long for the API and failed after a long wait).
+  const { data: memberRows, error: membersError } = ids.length
+    ? await supabase.from("feedback_cluster_members")
+      .select("cluster_id, mention:mentions(id, title, content, source, source_url, published_at, author_display)")
+      .in("cluster_id", ids).limit(2000)
+    : { data: [], error: null };
+  if (membersError) console.error("Issue posts failed to load:", membersError.message);
+  const byCluster = new Map<string, Member[]>();
+  for (const r of (memberRows ?? []) as unknown as Array<{ cluster_id: string; mention: Member | null }>) {
+    if (!r.mention) continue;
+    const list = byCluster.get(r.cluster_id) ?? [];
+    list.push(r.mention);
+    byCluster.set(r.cluster_id, list);
+  }
+  for (const list of byCluster.values()) list.sort((a, b) => b.published_at.localeCompare(a.published_at));
+  const membersOf = (clusterId: string) => byCluster.get(clusterId) ?? [];
 
   const classifiedTotal = sum("classified");
   const unclassifiedTotal = sum("unclassified");
@@ -163,7 +171,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
         <div className="rise grid content-start gap-5">
           <div className="grid gap-1.5">
             <h1 className="text-[34px] font-medium leading-[1.05] tracking-[-0.035em] sm:text-[44px]">Issues</h1>
-            <p className="max-w-[60ch] text-[14px] text-muted-foreground">Bug reports, feature requests and complaints about {product.name}, grouped into prioritised issues with the posts behind them · {period}</p>
+            <p className="text-[14px] text-muted-foreground">{product.name} · {period}</p>
           </div>
           <div className="grid gap-2">
             <div className="flex items-baseline gap-3">
@@ -232,19 +240,20 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
             </Link>
           ))}
         </div>
-        <p className="px-1 text-[12px] text-muted-foreground/80">
-          Issues group several posts about the same problem; post counts are classified posts {period}.
-          {unclassifiedTotal > 0 && <> {formatCount(unclassifiedTotal)} post{unclassifiedTotal === 1 ? "" : "s"} {unclassifiedTotal === 1 ? "isn't" : "aren't"} classified yet; the charts show {unclassifiedTotal === 1 ? "it" : "them"} separately.</>}
-          {testLabels && " Includes test-classifier labels (keyword heuristic, not AI)."}
-        </p>
+        {(unclassifiedTotal > 0 || testLabels) && (
+          <p className="px-1 text-[12px] text-muted-foreground/80">
+            {unclassifiedTotal > 0 && <>Unclassified: {formatCount(unclassifiedTotal)}</>}
+            {unclassifiedTotal > 0 && testLabels && " · "}
+            {testLabels && "Test labels"}
+          </p>
+        )}
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-12">
-        <Panel d={300} className="xl:col-span-7" title={`Sentiment toward ${product.name}`}
-          sub={<>About the product itself, not a post&apos;s general tone. Posts judged not to be about {product.name} are left out.</>}>
-          {days.length > 0 ? <SentimentChart days={days as FeedbackDay[]} /> : <p className="text-[13px] text-muted-foreground">Nothing classified in this period yet.</p>}
+        <Panel d={300} className="xl:col-span-7" title={`Sentiment toward ${product.name}`}>
+          {days.length > 0 ? <SentimentChart days={days as FeedbackDay[]} /> : <p className="text-[13px] text-muted-foreground">No data</p>}
         </Panel>
-        <Panel d={360} className="xl:col-span-5" title="Issue priority" sub="Open and acknowledged issues.">
+        <Panel d={360} className="xl:col-span-5" title="Issue priority">
           {open.length === 0 ? <p className="grid min-h-40 place-content-center rounded-xl border border-dashed text-[13px] text-muted-foreground">No open issues.</p> : (
             <div className="grid content-between gap-5">
               <div className="grid items-center gap-6 sm:grid-cols-[200px_minmax(0,1fr)]">
@@ -305,13 +314,12 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-12">
-        <Panel d={420} className="md:col-span-2 xl:col-span-8" title="Feedback by platform"
-          sub={<>Which platforms bring bugs, requests, complaints, testimonials and questions · {period}. Pick a kind to rank platforms; every mark opens those posts.</>}>
+        <Panel d={420} className="md:col-span-2 xl:col-span-8" title="Feedback by platform" sub={period}>
           <PlatformMatrix rows={platformRows} query={rangeQuery} kinds={MATRIX_KINDS.map((k) => ({ key: k, label: FEEDBACK_FILTERS[k].label, short: KIND_SHORT[k] }))} />
         </Panel>
-        <Panel d={540} className="md:col-span-2 xl:col-span-4" title="Moving now" sub="Issues growing this week, and ones that just appeared.">
+        <Panel d={540} className="md:col-span-2 xl:col-span-4" title="Moving now">
           {trending.length === 0 && emerging.length === 0 ? (
-            <p className="grid min-h-32 place-content-center rounded-xl border border-dashed px-4 text-center text-[13px] text-muted-foreground">Nothing is growing or new right now.</p>
+            <p className="grid min-h-32 place-content-center rounded-xl border border-dashed px-4 text-center text-[13px] text-muted-foreground">None</p>
           ) : (
             <div className="grid gap-4">
               {([["Trending issues", trending, "trending"], ["Recently emerging", emerging, "emerging"]] as const).filter(([, list]) => list.length > 0).map(([t, list, id]) => (
@@ -344,25 +352,14 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="grid gap-1">
             <h2 id="issues" className="scroll-mt-20 text-[24px] font-medium tracking-[-0.03em]">{showClosed ? "All issues" : "Open issues"}</h2>
-            <details className="text-[12px] text-muted-foreground">
-              <summary className="cursor-pointer">Highest priority first · How issues are built and ranked</summary>
-              <p className="mt-1 max-w-[75ch]">
-                Posts describing the same problem or request are grouped, even when worded differently. An issue needs at least two
-                independent reports: reposts, duplicates and repeat posts by the same author count once. Priority weighs severity,
-                independent reporters (not raw post count), trend, recurrence and confidence; each issue shows what was measured
-                and what the AI inferred. Issues are listed while they&apos;re open, whatever date range is selected.
-              </p>
-            </details>
           </div>
           <Link href={issuesHref(!showClosed)} className="press panel inline-flex h-9 items-center rounded-full px-4 text-[13px] transition-colors hover:bg-foreground/[0.06]">
-            {showClosed ? "Hide resolved and dismissed" : "Show resolved and dismissed"}
+            {showClosed ? "Hide closed" : "Show closed"}
           </Link>
         </div>
         {clusters.length === 0 ? (
           <EmptyState icon={BarChart3} title="No grouped issues yet">
-            {ai.ok
-              ? "Issues appear once at least two people report the same thing. New mentions are classified every few minutes."
-              : "Issues are built from classified mentions, which need Heardex Intelligence."}
+            {ai.ok ? null : "Needs Heardex Intelligence"}
           </EmptyState>
         ) : (
           <ul className="grid gap-3" aria-label="Issues">
@@ -420,7 +417,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
                     {summary && <div className="relative"><InvestigationResult inv={summary} /></div>}
                     {canAct && (
                       <div className="relative flex flex-wrap items-center gap-2 border-t border-foreground/[0.06] pt-4">
-                        {investigable && <AgentIssueControls workspaceId={workspace.id} clusterId={c.id} primary={i === 0} />}
+                        {investigable && <AgentIssueControls workspaceId={workspace.id} clusterId={c.id} primary={i === 0} known={{ title: c.title, product: product.name, apps }} />}
                         <div className="flex flex-wrap items-center gap-1 sm:ml-auto">
                           {(!summary || summary.status === "failed") && (
                             <ActionForm action={summarizeClusterAction} fields={{ workspaceId: workspace.id, clusterId: c.id, force: summary ? "true" : "false" }}

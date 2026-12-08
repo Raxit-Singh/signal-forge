@@ -35,10 +35,10 @@ export function DraftEditor({ title, body, repo }: { title: string; body: string
       <div className="flex flex-wrap items-center gap-2">
         {href ? (
           <Button asChild size="sm">
-            <a href={href} target="_blank" rel="noreferrer noopener">Open on GitHub to file it <ExternalLink aria-hidden /></a>
+            <a href={href} target="_blank" rel="noreferrer noopener">Open on GitHub <ExternalLink aria-hidden /></a>
           </Button>
         ) : (
-          <span className="text-xs text-muted-foreground">Add the product&apos;s GitHub repository in product settings to open this draft on GitHub.</span>
+          <span className="text-xs text-muted-foreground">No repository</span>
         )}
         <Button size="sm" variant="secondary" type="button" onClick={async () => {
           try {
@@ -52,9 +52,6 @@ export function DraftEditor({ title, body, repo }: { title: string; body: string
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}{copied ? "Copied" : "Copy draft"}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        GitHub opens with this draft filled in; nothing is filed until you submit it there. Heardex never creates issues in your repository.
-      </p>
     </div>
   );
 }

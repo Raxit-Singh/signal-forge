@@ -25,7 +25,7 @@ import { LiveIndicator } from "@/components/realtime/realtime-provider";
 import { RANGE_PRESETS, parseRange } from "@/lib/domain/date-range";
 import { cn } from "@/lib/utils";
 
-export interface ShellProduct { id: string; name: string }
+export interface ShellProduct { id: string; name: string; icon: string | null }
 export interface ShellNotification { id: string; title: string; body: string | null; link: string | null; createdAt: string; read: boolean }
 
 // ---------------------------------------------------------------------------
@@ -80,34 +80,40 @@ function DateRangePicker() {
           <span className="hidden sm:inline">{range.label}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-3" align="end">
-        <div role="radiogroup" aria-label="Preset ranges" className="grid grid-cols-4 gap-1">
-          {RANGE_PRESETS.map((p) => (
-            <Button
-              key={p.key}
-              size="sm"
-              variant={range.key === p.key ? "default" : "secondary"}
-              role="radio"
-              aria-checked={range.key === p.key}
-              onClick={() => apply({ range: p.key, from: null, to: null })}
-            >
-              {p.short}
-            </Button>
-          ))}
+      <PopoverContent className="w-[300px] rounded-2xl p-2" align="end" sideOffset={8}>
+        <div role="radiogroup" aria-label="Preset ranges" className="grid grid-cols-4 gap-0.5 rounded-xl bg-foreground/[0.05] p-0.5">
+          {RANGE_PRESETS.map((p) => {
+            const on = range.key === p.key;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => apply({ range: p.key, from: null, to: null })}
+                className={cn("press h-8 rounded-[10px] text-[13px] font-medium tabular-nums transition-colors",
+                  on ? "bg-surface text-foreground shadow-sm ring-1 ring-foreground/10" : "text-muted-foreground hover:text-foreground")}
+              >
+                {p.short}
+              </button>
+            );
+          })}
         </div>
         <form
-          className="mt-3 grid gap-2 border-t pt-3"
+          className="mt-2 grid gap-2 border-t border-foreground/[0.06] px-1 pb-1 pt-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (from && to) apply({ range: "custom", from, to });
           }}
         >
-          <p className="text-xs font-medium text-muted-foreground">Custom range</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Input type="date" aria-label="From" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
-            <Input type="date" aria-label="To" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
-          </div>
-          <Button type="submit" size="sm" variant="secondary" disabled={!from || !to}>Apply</Button>
+          <p className="text-[12px] text-muted-foreground">Custom</p>
+          {([["From", from, setFrom, { max: to || undefined }], ["To", to, setTo, { min: from || undefined }]] as const).map(([label, value, set, bound]) => (
+            <label key={label} className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-2 text-[13px]">
+              <span className="text-muted-foreground">{label}</span>
+              <Input type="date" value={value} {...bound} onChange={(e) => set(e.target.value)} className="h-9 w-full min-w-0 text-[13px] tabular-nums" />
+            </label>
+          ))}
+          <Button type="submit" size="sm" variant={from && to ? "default" : "secondary"} className="mt-1 h-9 w-full" disabled={!from || !to}>Apply</Button>
         </form>
       </PopoverContent>
     </Popover>
@@ -190,14 +196,20 @@ function NotificationCenter({ workspaceId, items, unread }: { workspaceId: strin
 }
 
 // ---------------------------------------------------------------------------
-function AccountMenu({ email }: { email: string }) {
+function AccountMenu({ email, photo }: { email: string; photo: string | null }) {
+  const [failed, setFailed] = useState(false);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Account menu">
-          <span className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold uppercase">
-            {email.slice(0, 1)}
-          </span>
+          {photo && !failed ? (
+            // eslint-disable-next-line @next/next/no-img-element -- remote avatar, tiny, no optimisation needed
+            <img src={photo} alt="" className="size-7 rounded-full object-cover" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+          ) : (
+            <span className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold uppercase">
+              {email.slice(0, 1)}
+            </span>
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
@@ -221,6 +233,7 @@ function AccountMenu({ email }: { email: string }) {
 // ---------------------------------------------------------------------------
 export function Topbar(props: {
   email: string;
+  photo: string | null;
   current: ShellWorkspace;
   workspaces: ShellWorkspace[];
   products: ShellProduct[];
@@ -247,7 +260,7 @@ export function Topbar(props: {
         <span className="mr-1 hidden sm:inline-flex"><LiveIndicator /></span>
         <DateRangePicker />
         <NotificationCenter workspaceId={props.current.id} items={props.notifications} unread={props.unread} />
-        <AccountMenu email={props.email} />
+        <AccountMenu email={props.email} photo={props.photo} />
       </div>
       <CommandMenu open={open} onOpenChange={setOpen} products={props.products} activeProductId={props.activeProductId} />
     </header>

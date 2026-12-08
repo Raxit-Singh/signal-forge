@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/primitives";
 import { idle, type ActionState } from "@/lib/action-state";
 import { inviteMemberAction, removeMemberAction, revokeInvitationAction, setMemberRoleAction, type InviteState } from "@/app/actions/members";
 
-const ROLE_HELP = "Viewers read everything; members can also act on issues and run analyses; admins manage products, keywords, sources and members.";
+const ROLE_HELP = "Viewer: read · Member: act on issues · Admin: manage";
 const SELECT = "h-10 cursor-pointer rounded-lg border border-foreground/[0.1] bg-foreground/[0.03] px-3 text-[13px] outline-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/30";
 
 export function InviteForm({ workspaceId, canInviteAdmins }: { workspaceId: string; canInviteAdmins: boolean }) {

@@ -103,7 +103,6 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
         <Card className="h-fit">
           <CardHeader>
             <CardTitle>Posts ({posts.length})</CardTitle>
-            <CardDescription>Everything below is built from these posts.</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="grid gap-2 sm:grid-cols-2" aria-label="Supporting posts">{posts.map((m) => <Evidence key={m.id} m={m} tz={tz} />)}</ul>
@@ -114,7 +113,7 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
           <Card>
             <CardHeader><CardTitle>Summary</CardTitle></CardHeader>
             <CardContent className="grid gap-2">
-              {summary ? <InvestigationResult inv={summary} /> : <p className="text-[13px] text-muted-foreground">Not summarised yet.</p>}
+              {summary ? <InvestigationResult inv={summary} /> : <p className="text-[13px] text-muted-foreground">Not summarised</p>}
               {canAct && ai.ok && (!summary || ["failed", "insufficient_data"].includes(summary.status)) && (
                 <ActionForm action={analyzeIssueAction} fields={fields("cluster_summary", Boolean(summary))} label={summary ? "Try again" : "Summarize"} pendingLabel="Requesting…" />
               )}
@@ -126,7 +125,6 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
             <Card data-testid="feature-evaluation">
               <CardHeader>
                 <CardTitle>Feature evaluation</CardTitle>
-                <CardDescription>What people need, how they&apos;d use it, what they do today and their concerns — each from their own posts.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3">
                 {demand && (
@@ -136,7 +134,7 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
                     <ul className="list-disc pl-4 text-xs text-muted-foreground">{demand.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
                   </div>
                 )}
-                {evaluation ? <InvestigationResult inv={evaluation} /> : <p className="text-[13px] text-muted-foreground">Not evaluated yet.</p>}
+                {evaluation ? <InvestigationResult inv={evaluation} /> : <p className="text-[13px] text-muted-foreground">Not evaluated</p>}
                 {canAct && ai.ok && (!evaluation || ["failed", "insufficient_data", "completed"].includes(evaluation.status)) && (
                   <ActionForm action={analyzeIssueAction} fields={fields("feature_evaluation", Boolean(evaluation))} label={evaluation ? "Evaluate again" : "Evaluate request"} pendingLabel="Requesting…" />
                 )}
@@ -149,15 +147,15 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
             <CardHeader>
               <CardTitle>Already on GitHub?</CardTitle>
               <CardDescription>
-                {repo ? <>Searches issues in <a href={`https://github.com/${repo}/issues`} target="_blank" rel="noreferrer" className="underline underline-offset-2">{repo}</a> (public repositories) for the same words. Read-only.</>
-                  : <>Add the product&apos;s GitHub repository in <Link href="/settings/products" className="underline underline-offset-2">product settings</Link> to search its issues.</>}
+                {repo ? <a href={`https://github.com/${repo}/issues`} target="_blank" rel="noreferrer" className="underline underline-offset-2">{repo}</a>
+                  : <Link href="/settings/products" className="underline underline-offset-2">Add repository</Link>}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-2 text-[13px]">
               {dup?.status === "failed" && <p className="text-xs text-negative">{dup.error}</p>}
               {dup?.status === "completed" && dup.report && (
                 dup.report.matches.length === 0
-                  ? <p className="text-muted-foreground">No existing issues share this issue&apos;s words ({dup.report.words.join(", ")}).</p>
+                  ? <p className="text-muted-foreground">No matches</p>
                   : (
                     <ul className="grid gap-1.5" aria-label="Existing GitHub issues">
                       {dup.report.matches.map((m) => (
@@ -172,7 +170,7 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
                     </ul>
                   )
               )}
-              {dup?.completed_at && <p className="text-xs text-muted-foreground">Checked {at(dup.completed_at)}{dup.report ? ` · searched for ${dup.report.words.join(", ")}` : ""}.</p>}
+              {dup?.completed_at && <p className="text-xs text-muted-foreground">Checked {at(dup.completed_at)}{dup.report ? ` · Words: ${dup.report.words.join(", ")}` : ""}</p>}
               {canAct && repo && <ActionForm action={checkDuplicatesAction} fields={{ workspaceId: workspace.id, clusterId: c.id }} label={dup ? "Check again" : "Check GitHub"} pendingLabel="Searching…" />}
             </CardContent>
           </Card>
@@ -181,12 +179,11 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
             <Card>
               <CardHeader>
                 <CardTitle>GitHub issue draft</CardTitle>
-                <CardDescription>A draft written only from these posts, with numbered sources. You edit it and file it on GitHub yourself.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3">
                 {draft?.status === "completed" && draft.report?.draft
                   ? <DraftEditor title={draft.report.draft.title} body={draft.report.draft.body} repo={repo} />
-                  : draft ? <InvestigationResult inv={draft} /> : <p className="text-[13px] text-muted-foreground">No draft yet.</p>}
+                  : draft ? <InvestigationResult inv={draft} /> : <p className="text-[13px] text-muted-foreground">No draft</p>}
                 {canAct && ai.ok && (!draft || ["failed", "insufficient_data", "completed"].includes(draft.status)) && (
                   <ActionForm action={analyzeIssueAction} fields={fields("issue_draft", Boolean(draft))} label={draft ? "Draft again" : "Draft GitHub issue"} pendingLabel="Requesting…" />
                 )}
@@ -198,8 +195,7 @@ export default async function IssueInsightPage({ params }: { params: Promise<{ c
           {canAct && draftable && (
             <Card>
               <CardHeader>
-                <CardTitle>Fix it with Claude</CardTitle>
-                <CardDescription>Opens Claude ready to find the cause in your code and suggest a fix. Needs Heardex connected to Claude (one time).</CardDescription>
+                <CardTitle>Fix with your AI agent</CardTitle>
               </CardHeader>
               <CardContent><AgentIssueControls workspaceId={workspace.id} clusterId={c.id} /></CardContent>
             </Card>

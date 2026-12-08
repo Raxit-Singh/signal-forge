@@ -72,13 +72,10 @@ export default async function ReportsPage() {
         <div className="rise grid content-start gap-5">
           <div className="grid gap-1.5">
             <h1 className="text-[34px] font-medium leading-[1.05] tracking-[-0.035em] sm:text-[44px]">Reports</h1>
-            <p className="max-w-[56ch] text-[14px] text-muted-foreground">
-              A weekly snapshot of {product.name}, made every Monday for the week before. Print it, save it as PDF or download the numbers.
-            </p>
+            <p className="text-[14px] text-muted-foreground">{product.name} · Weekly</p>
           </div>
           {canGenerate && (
             <div className="panel flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[13px]">
-              <span className="text-muted-foreground">Need numbers now?</span>
               <ActionForm action={generateReportNowAction} fields={{ productId: product.id }} label="Report for the last 7 days" pendingLabel="Generating…" variant="default" />
             </div>
           )}
@@ -108,9 +105,7 @@ export default async function ReportsPage() {
           <div className="rise grid place-content-center rounded-xl border border-dashed p-8 text-center" style={{ ["--d" as string]: "120ms" }}>
             <FileText className="mx-auto mb-3 size-6 text-muted-foreground" aria-hidden />
             <p className="text-[15px] font-medium">No reports yet</p>
-            <p className="mt-1 max-w-[42ch] text-[13px] text-muted-foreground">
-              The first weekly report is made after a full week (Monday to Sunday, UTC) of monitoring.
-            </p>
+            <p className="mt-1 text-[13px] text-muted-foreground">First one after a full week</p>
           </div>
         )}
       </section>

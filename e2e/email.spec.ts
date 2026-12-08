@@ -29,7 +29,7 @@ test("invitation emails are attempted (skipped without a provider); weekly email
   await page.goto("/settings/account");
   const card = page.locator("#main").getByTestId("email-settings");
   await expect(card).toContainText("Weekly report emails: on");
-  await expect(card).toContainText("Email isn't set up on this server yet");
+  await expect(card).toContainText("Email not set up");
   await card.getByRole("button", { name: "Turn off" }).click();
   await expect(card).toContainText("Weekly report emails: off");
   const [pref] = await adminSelect<Array<{ weekly_report: boolean }>>(`notification_preferences?workspace_id=eq.${ids.workspaceId}&select=weekly_report`);

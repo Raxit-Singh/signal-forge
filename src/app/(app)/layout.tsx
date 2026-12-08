@@ -11,6 +11,7 @@ import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { MotionProvider } from "@/components/motion";
 import { Toaster } from "@/components/toaster";
 import { ProductTour } from "@/components/app-shell/product-tour";
+import { profilePhoto, siteIcon } from "@/lib/site-icon";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, workspace } = await requireWorkspace();
@@ -63,6 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const shellWorkspaces = workspaces.map((w) => ({ id: w.id, name: w.name, role: w.role }));
   const current = { id: workspace.id, name: workspace.name, role: workspace.role };
 
+  const productRefs = products.map((p) => ({ id: p.id, name: p.name, icon: siteIcon(p.websiteUrl) }));
   const tz = await getTimeZone();
   return (
     <TimeZoneProvider tz={tz}>
@@ -72,7 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar
         current={current}
         workspaces={shellWorkspaces}
-        products={products.map((p) => ({ id: p.id, name: p.name }))}
+        products={productRefs}
         activeProductId={activeProduct?.id ?? null}
         counts={{ mentions24h: recentRes.count ?? 0, openIssues: openRes.count ?? 0 }}
         plan={usage ? { name: usage.planName, used: usage.mentionsConsumed, allowance: usage.mentionAllowance, upgrade: usage.planName.toLowerCase() === "free" } : null}
@@ -81,9 +83,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Suspense fallback={<div className="h-14" />}>
           <Topbar
             email={user.email ?? ""}
+            photo={profilePhoto(user.user_metadata)}
             current={current}
             workspaces={shellWorkspaces}
-            products={products.map((p) => ({ id: p.id, name: p.name }))}
+            products={productRefs}
             activeProductId={activeProduct?.id ?? null}
             counts={{ mentions24h: recentRes.count ?? 0, openIssues: openRes.count ?? 0 }}
             notifications={notifications}

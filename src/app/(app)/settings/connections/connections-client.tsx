@@ -14,8 +14,7 @@ export function GooglePlayConnect({ workspaceId }: { workspaceId: string }) {
       <Textarea id="play-key" name="key" rows={5} required autoComplete="off" spellCheck={false} className="font-mono text-xs"
         placeholder='{"type": "service_account", "client_email": "…@….iam.gserviceaccount.com", …}' />
       <p className="text-xs text-muted-foreground">
-        In Google Cloud, create a service account and a JSON key; in Play Console → Users and permissions, invite its email with
-        “View app information”. Heardex checks the key works, stores it encrypted and never shows it again.
+        Service account JSON key · Play Console role: “View app information”
       </p>
       <div className="flex flex-wrap items-center gap-2"><SubmitButton size="sm" pendingLabel="Checking…">Connect Google Play</SubmitButton></div>
       <FormMessage state={state} />
@@ -46,7 +45,7 @@ export function PlayStoreUrlForm({ productId, productName, url }: { productId: s
       <input type="hidden" name="productId" value={productId} />
       <Field name="playStoreUrl" label={`${productName} on Google Play`} defaultValue={url ?? ""} state={state}
         placeholder="https://play.google.com/store/apps/details?id=…" inputMode="url"
-        hint="The app's Play Store page. Its reviews are collected once Google Play is connected." />
+        hint="Play Store page" />
       <div className="flex flex-wrap items-center gap-2"><SubmitButton size="sm" variant="secondary" pendingLabel="Saving…">Save link</SubmitButton></div>
       <FormMessage state={state} />
     </form>

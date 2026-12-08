@@ -88,10 +88,9 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
 
       {nothingMonitored ? (
         <>
-          <PageHeader title="Trends" description={<>How much attention {product.name} gets and whether it&apos;s rising</>} />
+          <PageHeader title="Trends" description={product.name} />
           <EmptyState icon={Waves} title="No monitoring data in this period" action={{ href: "/monitoring", label: "Open Monitoring" }}>
-            Nothing was monitored for {product.name} in this date range{source ? ` on ${nameOf(source)}` : ""}, so there is nothing to count yet.
-            Periods without monitoring are shown as gaps, never as zero mentions.
+            {null}
           </EmptyState>
         </>
       ) : (
@@ -101,7 +100,7 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
             <div className="rise grid content-start gap-5">
               <div className="grid gap-1.5">
                 <h1 className="text-[34px] font-medium leading-[1.05] tracking-[-0.035em] sm:text-[44px]">Trends</h1>
-                <p className="text-[14px] text-muted-foreground">How much attention {product.name} gets and whether it&apos;s rising{source ? ` on ${nameOf(source)}` : ""}</p>
+                <p className="text-[14px] text-muted-foreground">{product.name}{source ? ` · ${nameOf(source)}` : ""}</p>
               </div>
               <div className="grid gap-2">
                 <span className="text-[13px] text-muted-foreground">{`Mentions · ${range.label.toLowerCase()}`}</span>
@@ -142,10 +141,8 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
           <section className="panel rise grid gap-4 rounded-xl p-5 sm:p-6" style={{ ["--d" as string]: "380ms" }}>
             <div className="grid gap-1">
               <h2 className="text-[20px] font-medium tracking-[-0.02em]">Mentions over time</h2>
-              <p className="max-w-[90ch] text-[12px] text-muted-foreground">
-                By publication time ({d.bucket === "hour" ? "hourly" : "daily"}, {tz}).
-                {t.undated > 0 && ` ${t.undated} web result${t.undated === 1 ? "" : "s"} without a publication date ${t.undated === 1 ? "is" : "are"} not charted.`}
-                {scope.kind === "keyword" && " The numbers above are for all activity; this graph shows only this keyword."}
+              <p className="text-[12px] text-muted-foreground">
+                {d.bucket === "hour" ? "Hourly" : "Daily"} · {tz}{t.undated > 0 && ` · Undated: ${t.undated}`}
               </p>
             </div>
             <TrendGraph
@@ -159,7 +156,7 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
             <section className="panel rise grid content-start gap-5 rounded-xl p-5 md:col-span-2 xl:col-span-6" style={{ ["--d" as string]: "440ms" }}>
               <div className="grid gap-1">
                 <h2 className="text-[13px] text-muted-foreground">Where the conversation is</h2>
-                <p className="text-[12px] text-muted-foreground/80">Relevant mentions by platform · {range.label.toLowerCase()} · pick one to chart it</p>
+                <p className="text-[12px] text-muted-foreground/80">{range.label}</p>
               </div>
               <PlatformDonut items={platformItems} total={t.relevant} active={source} hrefFor={(id) => {
                 // Same page and range; choosing the active platform again goes back to all platforms.
@@ -172,7 +169,6 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
             <section className="panel rise grid content-start gap-4 rounded-xl p-5 xl:col-span-3" style={{ ["--d" as string]: "500ms" }}>
               <div className="grid gap-1">
                 <h2 className="text-[13px] text-muted-foreground">Posts vs comments</h2>
-                <p className="text-[12px] text-muted-foreground/80">Comments include replies and quote posts.</p>
               </div>
               {totalTyped > 0 && (
                 <div className="flex h-24 gap-1.5" aria-hidden>
@@ -189,9 +185,9 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
               )}
               <Distribution
                 items={[{ label: "Posts, videos, articles & reviews", value: t.posts }, { label: "Comments & replies", value: t.comments }].filter((x) => x.value > 0)}
-                empty="No relevant mentions in this period." label="Mentions by type"
+                empty="No mentions" label="Mentions by type"
               />
-              {totalTyped !== t.relevant && <p className="text-[12px] text-muted-foreground">Some mentions have no type and aren&apos;t split.</p>}
+              {totalTyped !== t.relevant && <p className="text-[12px] text-muted-foreground">No type: {formatCount(t.relevant - totalTyped)}</p>}
             </section>
 
             <section className="panel rise grid content-start gap-4 rounded-xl p-5 xl:col-span-3" style={{ ["--d" as string]: "560ms" }}>
@@ -216,18 +212,13 @@ export default async function BuzzPage({ searchParams }: { searchParams: Promise
                     ))}
                   </ul>
                   <p className="text-[11px] text-muted-foreground/80" title={d.virality.basis.length < d.sources.length ? `Based on ${d.virality.basis.map(nameOf).join(", ")}` : undefined}>
-                    How fast attention grows against your usual level — not whether it&apos;s positive.
+                    Growth vs usual
                   </p>
                 </>
               )}
             </section>
           </div>
 
-          <p className="px-1 text-[12px] text-muted-foreground/80">
-            Counts come only from mentions Heardex stored: duplicates and reposts are excluded, publication time is used (not discovery time),
-            and late-arriving mentions update past periods. Monitoring freshness per platform is on{" "}
-            <Link href="/monitoring" className="underline underline-offset-2">Monitoring</Link>.
-          </p>
         </div>
       )}
     </>

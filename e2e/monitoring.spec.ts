@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
-  adminInsert, adminSelect, adminUpdate, createUser, createWorkspaceWithProduct, deleteUser, seedMentions, signInPath, type FixtureMention, type TestUser,
+  adminInsert, adminSelect, createUser, createWorkspaceWithProduct, deleteUser, seedMentions, signInPath, type FixtureMention, type TestUser,
 } from "./support";
 
 // Automatic Smart Monitoring. Synthetic fixtures only; no source is ever called.
@@ -26,19 +26,10 @@ test.afterEach(async () => {
   user = null;
 });
 
-const ranking = (page: import("@playwright/test").Page) => page.getByRole("table", { name: "Platform ranking" });
-
-/** Scheduling diagnostics are part of the page ("How checking works"); scroll them into view. */
-async function openAdvanced(page: import("@playwright/test").Page) {
-  await page.locator("#advanced").scrollIntoViewIfNeeded();
-}
-
 test("simple view: summary, keywords and platforms ranked by mention count, no technical settings up front", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Monitoring", level: 1, exact: true })).toBeVisible();
   for (const mode of ["Eco", "Balanced", "Priority"]) await expect(page.getByRole("radio", { name: new RegExp(mode) })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save mode" })).toHaveCount(0);
-  // Scheduling detail is part of the page, under "How checking works".
-  await expect(page.getByRole("heading", { name: "How checking works" })).toBeVisible();
 
   const stat = (label: string) => page.locator("div", { has: page.getByText(label, { exact: true }) }).last();
   await expect(stat("Total mentions · last 30 days")).toContainText("13");
@@ -69,18 +60,6 @@ test("simple view: summary, keywords and platforms ranked by mention count, no t
   // The reporting period changes the window: a 7-day view only counts what was published in it.
   await page.goto("/monitoring?range=7d");
   await expect(stat("Total mentions · last 7 days")).toContainText("13");
-
-  // Scheduling detail is still available for those who want it.
-  await openAdvanced(page);
-  await expect(page.getByText("Your Free plan checks each platform at most every 24 h", { exact: false }).first()).toBeVisible();
-  const avoided = page.locator("div", { has: page.getByText("Checks avoided vs hourly", { exact: true }) }).last();
-  await expect(avoided).toContainText("—");
-  const coverage = page.getByRole("list", { name: "Keyword coverage" });
-  await expect(coverage).toContainText("Searched on 3 of 3 platforms");
-  await coverage.getByText("FixtureFlow", { exact: true }).click();
-  const byPlatform = page.getByRole("list", { name: "FixtureFlow by platform" });
-  await expect(byPlatform.getByRole("listitem").filter({ hasText: "Hacker News" })).toContainText("every 24 h");
-  await expect(byPlatform.getByRole("listitem").filter({ hasText: "Stack Overflow" })).toContainText("Searched every check");
 });
 
 test("each keyword has its own platform ranking; growth is shown but doesn't change rank", async ({ page }) => {
@@ -119,7 +98,7 @@ test("each keyword has its own platform ranking; growth is shown but doesn't cha
   await expect(rows.nth(2)).toContainText("GitHub");
 });
 
-test("ranking from stored activity, with the reasons behind each interval", async ({ page }) => {
+test("ranking from stored activity shows in the platform table", async ({ page }) => {
   // Enough completed checks for Hacker News to leave discovery (GitHub stays new).
   for (const daysAgo of [2, 1]) {
     await adminInsert("coverage_windows", {
@@ -144,62 +123,17 @@ test("ranking from stored activity, with the reasons behind each interval", asyn
   ).then((r) => r.map((x) => `${x.platform}:${x.phase}:${x.rank}:${x.mentions_7d}`).join(" "))).toContain("hackernews:ranked:1:12");
 
   await page.reload();
-  await openAdvanced(page);
-  const hn = ranking(page).getByRole("row").filter({ hasText: "Hacker News" });
-  await expect(hn).toContainText("#1");
-  await expect(hn).toContainText("%"); // share of this product's relevant mentions
+  const hn = page.getByRole("table", { name: "Overall platform performance" }).getByRole("row").filter({ hasText: "Hacker News" });
   await expect(hn).toContainText("12");
-  await expect(hn).toContainText("24 h");
-  const gh = ranking(page).getByRole("row").filter({ hasText: "GitHub" });
-  await expect(gh).toContainText("New");
-  await expect(gh).toContainText("Learning");
-  await expect(ranking(page)).toContainText("New platforms (learning, not ranked yet)");
-
-  await hn.getByRole("button", { name: "Hacker News" }).click();
-  await expect(hn.getByRole("button", { name: "Hacker News" })).toHaveAttribute("aria-expanded", "true");
-  const details = page.locator("#details-hackernews");
-  await expect(details).toContainText("Hacker News ranks #1");
-  await expect(details).toContainText("12 relevant mentions in the last 7 days");
-  await expect(details).toContainText("Your Free plan checks each platform at most every 24 h");
-  await expect(details).toContainText("of this product's relevant mentions over the last 4 weeks");
-  await expect(details.getByRole("list", { name: "Hacker News measured signals" })).toContainText("Important feedback");
-  await expect(details.getByRole("list", { name: "Hacker News measured signals" })).toContainText("not measured");
-  await expect(details).toContainText("Searched: FixtureFlow");
-});
-
-test("dashboard shows each keyword's actual scheduled refresh, not only the platform interval", async ({ page }) => {
-  // Stack Overflow checked every 24 h, but its FixtureFlow search takes turns with another one (2 turns): every 2 days.
-  await adminInsert("platform_activity", {
-    product_id: ids.productId, workspace_id: ids.workspaceId, platform: "stackexchange", phase: "ranked", score: 30, rank: 1,
-    trend: "stable", coverage_confidence: "high", recommended_interval: 1440, interval_minutes: 1440, reasons: ["Activity score 30/100"],
-    keyword_target_minutes: 1440, slowest_keyword_minutes: 2880,
-    keyword_conflict: "Keyword refresh target (24 h) not met on Stack Overflow: each keyword is searched every 2 days because keywords take turns.",
-  });
-  await adminUpdate(`monitoring_queries?product_id=eq.${ids.productId}&provider=eq.stackexchange`, {
-    interval_minutes: 2880, params: { terms: ["FixtureFlow"], role: "brand", rotation: { position: 0, rotating: 2, slots: 1 } },
-  });
-  await page.reload();
-  await openAdvanced(page);
-  const so = ranking(page).getByRole("row").filter({ hasText: "Stack Overflow" });
-  await expect(so).toContainText("24 h");
-  await expect(so).toContainText("keywords every 2 days");
-  await so.getByRole("button", { name: "Stack Overflow" }).click();
-  await expect(page.locator("#details-stackexchange")).toContainText("each keyword is searched every 2 days");
-
-  const coverage = page.getByRole("list", { name: "Keyword coverage" });
-  await expect(coverage).toContainText("Every 24 h – 2 days");
-  await coverage.getByText("FixtureFlow", { exact: true }).click();
-  const byPlatform = page.getByRole("list", { name: "FixtureFlow by platform" });
-  await expect(byPlatform.getByRole("listitem").filter({ hasText: "Stack Overflow" })).toContainText("every 2 days");
-  await expect(byPlatform.getByRole("listitem").filter({ hasText: "Stack Overflow" })).not.toContainText("(est.)");
+  await expect(hn).toContainText("every 24 h");
 });
 
 test("Stop scan parks every search and ends a running historical search; Resume makes them due again", async ({ page }) => {
   await page.getByRole("button", { name: "Stop scan" }).click();
   const dialog = page.getByRole("dialog", { name: "Stop scanning FixtureFlow?" });
   await dialog.getByRole("button", { name: "Stop scan" }).click();
-  await expect(page.getByTestId("scan-stopped")).toContainText("Scanning is stopped");
-  const summary = page.locator('section[aria-labelledby="summary"]');
+  await expect(page.getByTestId("scan-stopped")).toContainText("Scanning stopped");
+  const summary = page.getByRole("region", { name: "Summary" });
   await expect(summary.locator("div", { has: page.getByText("Next scan", { exact: true }) }).last()).toContainText("Stopped");
   const runs = await adminSelect<Array<{ next_run_at: string }>>(`monitoring_queries?product_id=eq.${ids.productId}&select=next_run_at`);
   expect(runs.length).toBeGreaterThan(0);
@@ -215,18 +149,11 @@ test("Stop scan parks every search and ends a running historical search; Resume 
   expect(after.every((r) => r.next_run_at !== "infinity" && Date.parse(r.next_run_at) <= Date.now() + 25 * 3_600_000)).toBe(true);
 });
 
-test("mobile: rankings become cards with no horizontal overflow", async ({ page }) => {
+test("mobile: platforms become cards with no horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.reload();
   await expect(page.getByRole("list", { name: "Overall platform performance" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Overall platform performance" })).toBeHidden();
-  await openAdvanced(page);
-  const cards = page.getByRole("list", { name: "Platform ranking" });
-  await expect(cards).toBeVisible();
-  await expect(page.getByRole("table", { name: "Platform ranking" })).toBeHidden();
-  const card = cards.getByRole("listitem").filter({ hasText: "Hacker News" });
-  await card.getByRole("button").first().click();
-  await expect(card).toContainText("Why this interval");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

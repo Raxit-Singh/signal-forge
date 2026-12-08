@@ -166,7 +166,7 @@ export default async function CostsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Workspaces</CardTitle>
-            <CardDescription>Spend attributed to each workspace this month and its mention allowance for the current billing period.</CardDescription>
+            <CardDescription>This month</CardDescription>
           </CardHeader>
           <CardContent>
             <Table label="Workspaces" head={["Workspace", "Plan", "AI", "Paid data", "Mentions"]}

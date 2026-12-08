@@ -95,7 +95,7 @@ export default async function InsightsPage() {
     { label: "Summarised", value: issuesWith("cluster_summary") },
     { label: "Checked on GitHub", value: issuesWith("github_duplicates") },
     { label: "Drafted for GitHub", value: issuesWith("issue_draft") },
-    { label: "Sent to Claude", value: new Set(tasks.map((t) => t.cluster_id).filter(Boolean)).size },
+    { label: "Sent to agent", value: new Set(tasks.map((t) => t.cluster_id).filter(Boolean)).size },
   ];
   const PRIORITY_INK: Record<string, string> = {
     critical: "var(--signal)", high: "color-mix(in oklab, var(--signal) 55%, var(--foreground) 25%)",
@@ -109,13 +109,13 @@ export default async function InsightsPage() {
         <div className="rise grid content-start gap-5">
           <div className="grid gap-1.5">
             <h1 className="text-[34px] font-medium leading-[1.05] tracking-[-0.035em] sm:text-[44px]">Insights</h1>
-            <p className="max-w-[60ch] text-[14px] text-muted-foreground">Evidence-based analysis of {product.name}&apos;s issues: summaries, feature evaluations, existing GitHub issues and issue drafts, with the posts behind every statement.</p>
+            <p className="text-[14px] text-muted-foreground">{product.name}</p>
           </div>
           <div className="flex items-center gap-5">
             <Ring value={analysed} total={clusters.length} />
             <div className="grid gap-1">
               <span className="text-[15px]">open issue{clusters.length === 1 ? "" : "s"} analysed</span>
-              <span className="text-[13px] text-muted-foreground">{clusters.length - analysed} still waiting · analyses run only when you ask</span>
+              <span className="text-[13px] text-muted-foreground">Not analysed: {clusters.length - analysed}</span>
             </div>
           </div>
           <div className={`panel flex w-fit flex-wrap items-center gap-2 rounded-full px-4 py-2 text-[13px] ${ai.ok ? "" : "text-muted-foreground"}`}>
@@ -126,7 +126,6 @@ export default async function InsightsPage() {
         <section className="panel rise grid content-start gap-4 self-end rounded-xl p-5" style={{ ["--d" as string]: "120ms" }} aria-label="From feedback to fix">
           <div className="grid gap-1">
             <h2 className="text-[13px] text-muted-foreground">From feedback to fix</h2>
-            <p className="text-[12px] text-muted-foreground/80">How far your open issues have got. Each step is done from an issue&apos;s page.</p>
           </div>
           <ol className="grid gap-2.5">
             {funnel.map((f, i) => (
@@ -148,14 +147,9 @@ export default async function InsightsPage() {
         </section>
       </section>
 
-      {!ai.ok && (
-        <p className="px-1 text-[12px] text-muted-foreground">Analyses need Heardex Intelligence; GitHub checks and the developer agent work without it.</p>
-      )}
-
       <section className="grid gap-3" aria-labelledby="insight-issues-h">
         <div className="grid gap-1">
           <h2 id="insight-issues-h" className="text-[24px] font-medium tracking-[-0.03em]">Issues to analyse</h2>
-          <p className="text-[12px] text-muted-foreground">Open and acknowledged issues by priority. Open one to summarise it, evaluate a request, check GitHub or draft an issue.</p>
         </div>
         {clusters.length === 0 ? (
           <EmptyState icon={Lightbulb} title="No issues yet" action={{ href: "/feedback", label: "Issues" }}>
@@ -235,9 +229,9 @@ export default async function InsightsPage() {
         <section className="panel rise grid content-start gap-4 rounded-xl p-5" style={{ ["--d" as string]: "360ms" }}>
           <div className="grid gap-1">
             <h2 className="text-[13px] text-muted-foreground">Developer agent</h2>
-            <p className="text-[12px] text-muted-foreground/80">Investigations your Claude ran in your codebase. <Link href="/settings/agent" className="underline underline-offset-2">Settings</Link></p>
+            <Link href="/settings/agent" className="w-fit text-[12px] text-muted-foreground/80 underline underline-offset-2">Settings</Link>
           </div>
-          {tasks.length === 0 ? <p className="grid min-h-32 place-content-center rounded-xl border border-dashed px-4 text-center text-[13px] text-muted-foreground">No agent tasks yet. Start one from an issue.</p> : (
+          {tasks.length === 0 ? <p className="grid min-h-32 place-content-center rounded-xl border border-dashed px-4 text-center text-[13px] text-muted-foreground">No tasks yet</p> : (
             <ul className="grid gap-1.5 text-[13px]" aria-label="Agent tasks">
               {tasks.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-foreground/[0.04]">

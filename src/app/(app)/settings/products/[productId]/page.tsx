@@ -41,7 +41,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ pr
       <Card className="border-negative/40">
         <CardHeader>
           <CardTitle>Archive product</CardTitle>
-          <CardDescription>Stops monitoring and frees a product slot. Collected data is kept until your plan&apos;s retention period ends.</CardDescription>
+          <CardDescription>Stops monitoring. Data is kept.</CardDescription>
         </CardHeader>
         <CardContent><ArchiveProductForm productId={product.id} name={product.name} /></CardContent>
       </Card>

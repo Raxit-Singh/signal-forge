@@ -206,8 +206,15 @@ export default async function MentionsPage({ searchParams }: { searchParams: Pro
     all: p.relevant ?? 0,
     negative: dash.bucket === "hour" ? 0 : Math.min(p.relevant ?? 0, negByDay.get(dayKey.format(new Date(p.start))) ?? 0),
   }));
-  const platformTotal = dash.totals.bySource.reduce((t, r) => t + Number(r.relevant), 0);
-  const platforms = dash.totals.bySource.map((r) => ({ id: r.source, value: Number(r.relevant) })).filter((r) => r.value > 0)
+  // The chart's totals leave out posts with an estimated date (they can't sit on a day); the cards
+  // count them, so per platform they add up to the headline. Recount only the platforms that have any.
+  const bySource = await Promise.all(dash.totals.bySource.map(async (r) => {
+    if (!Number(r.undated)) return { id: r.source, value: Number(r.relevant) };
+    const { count: c } = await glance((x) => x.in("relevance_status", confirmed).eq("source", r.source as never));
+    return { id: r.source, value: c ?? Number(r.relevant) };
+  }));
+  const platformTotal = bySource.reduce((t, r) => t + r.value, 0);
+  const platforms = bySource.filter((r) => r.value > 0)
     .sort((a, b) => b.value - a.value).slice(0, 5)
     .map((r) => ({ ...r, name: integrationInfo(r.id as never)?.name.replace(/ \/ Stack Exchange$/, "").replace(/ \((Twitter|Google Search|Google News)\)$/, "") ?? r.id, share: r.value / Math.max(1, platformTotal) }));
   const neverCollected = page === 1 && rows.length === 0 && !filtered && coverage.included.length === 0;
@@ -222,12 +229,9 @@ export default async function MentionsPage({ searchParams }: { searchParams: Pro
 
       {neverCollected ? (
         <>
-          <PageHeader title="Mentions" description={<>Conversations matching {product.name}&apos;s keywords</>} />
+          <PageHeader title="Mentions" description={product.name} />
           <EmptyState icon={MessageSquareText} title="No mentions collected yet">
-            <p>
-              Start a historical search of {coverage.sources.filter((s) => s.state !== "not_configured" && s.state !== "not_enabled").map((s) => s.name).join(", ")} —
-              you choose how far back. After that, monitoring runs automatically.
-            </p>
+            {null}
             {canScan && (
               <div className="mt-4 flex justify-center">
                 <Button asChild><Link href="/monitoring#history">Search history</Link></Button>
@@ -242,19 +246,13 @@ export default async function MentionsPage({ searchParams }: { searchParams: Pro
             <div className="rise grid content-start gap-5">
               <div className="grid gap-1.5">
                 <h1 className="text-[34px] font-medium leading-[1.05] tracking-[-0.035em] sm:text-[44px]">Mentions</h1>
-                <p className="text-[14px] text-muted-foreground">Conversations matching {product.name}&apos;s keywords · {range.label.toLowerCase()}</p>
+                <p className="text-[14px] text-muted-foreground">{product.name} · {range.label.toLowerCase()}</p>
               </div>
               <div className="grid gap-2">
                 <CountUp value={counted} className="text-[56px] font-semibold leading-none tracking-[-0.045em] sm:text-[64px]" />
                 <p className="text-[14px] text-muted-foreground">
                   Confirmed mentions · Negative <span className="text-signal">{pct(negative)}</span> · Positive <span className="text-foreground">{pct(positive)}</span> · {lastDay.toLocaleString("en-US")} in the last 24 hours
                 </p>
-                {review > 0 && (
-                  <p className="max-w-md text-[13px] text-muted-foreground">
-                    Plus {review.toLocaleString("en-US")} possible {review === 1 ? "match" : "matches"}: posts that contain a keyword but may not be about {product.name}.
-                    They&apos;re listed below and count once confirmed.
-                  </p>
-                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {review > 0 ? (
@@ -317,9 +315,7 @@ export default async function MentionsPage({ searchParams }: { searchParams: Pro
             </p>
             {rows.length === 0 ? (
               <EmptyState icon={MessageSquareText} title={filtered ? "No mentions match these filters" : "No mentions in this date range"}>
-                {filtered
-                  ? "Try another platform, type, relevance filter or search term."
-                  : "Nothing that matched your keywords was published in this period on the included sources. Try a longer range."}
+                {null}
               </EmptyState>
             ) : (
               <ul aria-label="Mentions" className="grid items-stretch gap-3 2xl:grid-cols-2">

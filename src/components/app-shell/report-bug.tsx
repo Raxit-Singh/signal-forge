@@ -92,7 +92,7 @@ function ReportForm({ onDone }: { onDone: () => void }) {
           </div>
         )}
         {shotError && <p className="text-xs text-destructive">{shotError}</p>}
-        <p className="text-xs text-muted-foreground">We also get the page you&apos;re on and your browser. Replies come to your email.</p>
+        <p className="text-xs text-muted-foreground">Includes page and browser</p>
       </div>
       <FormMessage state={state} />
       <div className="flex justify-end gap-2">
@@ -114,7 +114,7 @@ export function ReportBug({ className, onOpen }: { className?: string; onOpen?: 
           <Bug className="size-4" strokeWidth={1.75} aria-hidden />Report a bug
         </button>
       </DialogTrigger>
-      <DialogContent title="Report a bug" description="Something broken or confusing? Tell us and we'll look into it.">
+      <DialogContent title="Report a bug" description="We reply by email">
         {/* Remounts on each open, so a sent form starts fresh next time. */}
         {open && <ReportForm onDone={() => setOpen(false)} />}
       </DialogContent>

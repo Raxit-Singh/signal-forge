@@ -7,7 +7,7 @@ import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getKeywordSlots, hasRole, requireWorkspace } from "@/lib/server/session";
 import { uuidSchema } from "@/lib/validation/schemas";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { KeywordEditor, type EditableAlias } from "@/components/keyword-editor";
 
 export const metadata: Metadata = { title: "Keywords" };
@@ -53,9 +53,6 @@ export default async function ProductKeywordsPage({ params }: { params: Promise<
       <Card>
         <CardHeader>
           <CardTitle>Keywords for {product.name as string}</CardTitle>
-          <CardDescription>
-            Changes apply to future monitoring runs. Already-collected mentions are not re-matched.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <KeywordEditor productId={product.id as string} initial={ensureBrandTerm(initial, product.name as string).aliases} mode="settings" allowance={allowance} productName={product.name as string} contextSuggestions={suggestions} />

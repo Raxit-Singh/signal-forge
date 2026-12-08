@@ -33,10 +33,9 @@ test("add → searches created → share of voice, volume and sentiment on commo
   });
   await page.goto(await signInPath(user!.email, "/competitors"));
   const main = page.locator("#main");
-  await expect(main.getByText(/0 of \d+ used/)).toBeVisible();
-
+  await main.getByRole("button", { name: "Add competitor" }).click();
   // Keyword cap: the name plus at most 2.
-  const form = main.getByTestId("add-competitor");
+  const form = page.getByTestId("add-competitor");
   await form.getByLabel("Competitor name").fill("Zorblax Metrics");
   await form.getByLabel(/Extra keywords/).fill("zorblax.io, Zorblax app, zorblax hq");
   await form.getByRole("button", { name: "Add competitor" }).click();
@@ -45,6 +44,8 @@ test("add → searches created → share of voice, volume and sentiment on commo
   await form.getByLabel(/Extra keywords/).fill("zorblax.io");
   await form.getByRole("button", { name: "Add competitor" }).click();
   await expect(form.getByText("Tracking Zorblax Metrics")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(main.getByText("1 of ", { exact: false })).toBeVisible();
 
   const comp = main.getByTestId("competitor");
   await expect(comp).toHaveCount(1);
@@ -81,8 +82,7 @@ test("add → searches created → share of voice, volume and sentiment on commo
   await expect(voice.getByRole("listitem").filter({ hasText: "FixtureFlow" })).toContainText(`${productCount} mentions`);
   await expect(voice.getByRole("listitem").filter({ hasText: "Zorblax Metrics" })).toContainText("1 mention");
   await expect(voice.getByRole("listitem").filter({ hasText: "Zorblax Metrics" })).toContainText(`${Math.round(100 / (productCount + 1))}%`);
-  await expect(main.getByText("The period starts when the most recently added competitor began to be tracked", { exact: false })).toBeVisible();
-  await expect(main.getByTestId("excluded-sources")).toContainText("Bluesky (not monitored for FixtureFlow)");
+  await expect(main.getByTestId("excluded-sources")).toContainText("Not compared: Bluesky");
   await expect(main.getByRole("img", { name: /Relevant mentions per day/ })).toBeVisible();
   await expect(main.getByTestId("competitor-sentiment")).toContainText("Not classified yet.");
 

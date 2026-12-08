@@ -47,11 +47,11 @@ export default async function AccountSettings() {
           <CardHeader>
             <CardTitle>Email</CardTitle>
             <CardDescription>
-              For {workspace.name}. {emailConfigured() ? "" : "Email isn't set up on this server yet, so nothing is sent for now."}
+              {workspace.name}{emailConfigured() ? "" : " · Email not set up"}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
-            <span>Weekly report emails: <span className="font-medium">{weeklyOn ? "on" : "off"}</span> <span className="text-muted-foreground">— every Monday, a summary of the week before.</span></span>
+            <span>Weekly report emails: <span className="font-medium">{weeklyOn ? "on" : "off"}</span> <span className="text-muted-foreground">· Mondays</span></span>
             <ActionForm action={setWeeklyEmailAction} fields={{ workspaceId: workspace.id, weekly: weeklyOn ? "off" : "on" }} label={weeklyOn ? "Turn off" : "Turn on"} />
           </CardContent>
         </Card>
@@ -66,7 +66,7 @@ export default async function AccountSettings() {
         <CardHeader>
           <CardTitle>Delete account</CardTitle>
           <CardDescription>
-            Deletes your login and every workspace you solely own, including all their data. This can&apos;t be undone.
+            Deletes your login and workspaces you own. Can&apos;t be undone.
           </CardDescription>
         </CardHeader>
         <CardContent><DeleteAccountForm /></CardContent>

@@ -9,7 +9,7 @@ export default function NewWorkspacePage() {
     <Card>
       <CardHeader>
         <CardTitle>New workspace</CardTitle>
-        <CardDescription>Each workspace has its own products, plan and billing. You can own up to 5.</CardDescription>
+        <CardDescription>Up to 5</CardDescription>
       </CardHeader>
       <CardContent>
         <CreateWorkspaceForm />

@@ -32,7 +32,6 @@ export default async function WorkspaceSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Workspace</CardTitle>
-          <CardDescription>Name shown to everyone in this workspace.</CardDescription>
         </CardHeader>
         <CardContent>
           {isAdmin ? (
@@ -46,7 +45,6 @@ export default async function WorkspaceSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Members</CardTitle>
-          <CardDescription>Everyone with access to this workspace and its products.</CardDescription>
         </CardHeader>
         <ul className="divide-y" aria-label="Members" data-testid="members">
           {(members ?? []).map((m) => {
@@ -70,10 +68,7 @@ export default async function WorkspaceSettings() {
         <Card>
           <CardHeader>
             <CardTitle>Invite people</CardTitle>
-            <CardDescription>
-              An invitation is a link for one email address, valid for 7 days and usable once. They sign in (or create an account) with that
-              address to join. {isOwner ? "" : "Only owners can invite admins."}
-            </CardDescription>
+            <CardDescription>Link valid 7 days</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <InviteForm workspaceId={workspace.id} canInviteAdmins={isOwner} />
@@ -100,10 +95,7 @@ export default async function WorkspaceSettings() {
         <Card className="border-negative/40">
           <CardHeader>
             <CardTitle>Delete workspace</CardTitle>
-            <CardDescription>
-              Permanently deletes all products, keywords, collected data and settings in this workspace. Cancel any paid
-              plan first.
-            </CardDescription>
+            <CardDescription>Deletes everything in it. Cancel your plan first.</CardDescription>
           </CardHeader>
           <CardContent>
             <DeleteWorkspaceForm workspaceId={workspace.id} name={workspace.name} />

@@ -256,8 +256,7 @@ function Platforms({ d }: { d: OverviewData }) {
             d.platforms.length % 2 === 0 && "hidden xl:grid")}
           style={vars({ "--d": "460ms" })}>
           <span className="mx-auto mb-1 flex size-9 items-center justify-center rounded-full border"><Plus className="size-4" aria-hidden /></span>
-          {d.rivalCount > 0 ? <>Competitors are being collected<span className="text-[11px] text-muted-foreground/80">The comparison appears once they share a source with you</span></>
-            : <>Compare with a competitor<span className="text-[11px] text-muted-foreground/80">See who owns the conversation</span></>}
+          {d.rivalCount > 0 ? "Collecting competitors" : "Add competitor"}
         </Link>
       )}
     </section>
@@ -465,7 +464,7 @@ function Flow({ d }: { d: OverviewData }) {
   const short = (s: string) => (s.length > 11 ? `${s.slice(0, 10)}…` : s);
   return (
     <Card d={660}>
-      <CardHead title="From platforms to topics" icon={Waypoints} value={<CountUp value={total} />} sub="classified mentions on the top platforms" />
+      <CardHead title="From platforms to topics" icon={Waypoints} value={<CountUp value={total} />} sub="Classified mentions" />
       <div ref={box}>
       <svg viewBox={`${-LEFT} 0 ${CW} ${H}`} width={CW} height={H} className="block max-w-full overflow-visible" role="img" aria-label="Mentions flowing from platforms to topics">
         <defs>

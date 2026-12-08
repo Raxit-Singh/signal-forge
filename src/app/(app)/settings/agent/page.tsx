@@ -63,7 +63,7 @@ export default async function AgentSettings() {
           <CardDescription>Use {name}&apos;s mentions and issues inside any AI app.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 text-[13px]">
-          {state === "unavailable" && <p className="text-muted-foreground">Needs a public HTTPS address. Claude Code on this computer can still connect.</p>}
+          {state === "unavailable" && <p className="text-muted-foreground">Needs a public HTTPS address</p>}
           <CopyBlock label="MCP URL" text={mcp} />
           <ul className="grid divide-y rounded-md border" aria-label="Add it to your app">
             {apps.map(([app, how]) => (
@@ -74,7 +74,7 @@ export default async function AgentSettings() {
             ))}
           </ul>
           {claudeOn && r.mcp.lastUsedAt && <p className="text-xs text-muted-foreground">Last used {at(r.mcp.lastUsedAt)}.</p>}
-          <p className="text-xs text-muted-foreground">Read-only. Disconnect any time.</p>
+          <p className="text-xs text-muted-foreground">Read-only</p>
           {(claudeOn || state === "connecting") && isAdmin && (
             <div className="flex flex-wrap items-center gap-2">
               <ActionForm action={disconnectClaudeAction} fields={{ workspaceId: workspace.id }} label="Disconnect all" variant="ghost" />

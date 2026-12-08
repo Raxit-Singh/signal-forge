@@ -21,7 +21,7 @@ export interface ShellWorkspace {
   name: string;
   role: string;
 }
-export interface ShellProductRef { id: string; name: string }
+export interface ShellProductRef { id: string; name: string; icon: string | null }
 export interface ShellCounts { mentions24h: number; openIssues: number }
 export interface ShellPlan { name: string; used: number; allowance: number; upgrade: boolean }
 
@@ -75,6 +75,21 @@ export function SidebarNav({ counts, onNavigate }: { counts?: ShellCounts; onNav
   );
 }
 
+/** The product's website icon, or its initial when it has none. */
+function ProductMark({ name, icon, small }: { name: string; icon: string | null; small?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const box = small ? "size-5 rounded-md text-[10px]" : "size-7 rounded-lg text-[12px]";
+  if (icon && !failed) {
+    return (
+      <span className={cn("flex shrink-0 items-center justify-center overflow-hidden bg-white", box)}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- remote icon, tiny, no optimisation needed */}
+        <img src={icon} alt="" className="size-[78%] object-contain" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      </span>
+    );
+  }
+  return <span className={cn("flex shrink-0 items-center justify-center bg-foreground font-bold text-background", box)} aria-hidden>{name.slice(0, 1).toUpperCase()}</span>;
+}
+
 /** Product card: the product everything in the app is about; switches product. */
 export function ProductCard({ products, activeId }: { products: ShellProductRef[]; activeId: string | null }) {
   const pathname = usePathname();
@@ -83,9 +98,7 @@ export function ProductCard({ products, activeId }: { products: ShellProductRef[
   return (
     <DropdownMenu>
       <DropdownMenuTrigger disabled={pending} className="press panel flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left" aria-label="Select product">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-foreground text-[12px] font-bold text-background">
-          {(active?.name ?? "?").slice(0, 1).toUpperCase()}
-        </span>
+        <ProductMark key={active?.id} name={active?.name ?? "?"} icon={active?.icon ?? null} />
         <span className="grid min-w-0 flex-1 leading-tight">
           <span className="truncate text-[13px] font-medium">{active?.name ?? "No product"}</span>
           <span className="text-[11px] text-muted-foreground">Product</span>
@@ -102,6 +115,7 @@ export function ProductCard({ products, activeId }: { products: ShellProductRef[
             fd.set("returnTo", `/${pathname.split("/")[1] ?? "overview"}`);
             startTransition(() => switchProductAction(fd));
           }}>
+            <ProductMark name={p.name} icon={p.icon} small />
             <span className="flex-1 truncate">{p.name}</span>
             {p.id === activeId && <Check aria-hidden />}
           </DropdownMenuItem>
