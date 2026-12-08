@@ -43,18 +43,13 @@ export function Outro({ start }: { start: { href: string; label: string } }) {
               <h2 className="hx-end-head">{section.title}</h2>
               <ul className="hx-end-list">
                 {section.links.map((l) => <li key={l.href}><Link href={l.href}>{l.label}</Link></li>)}
-                {section.title === "Support" && (
-                  <>
-                    <li className="text-[14px] [overflow-wrap:anywhere] sm:text-[16px]"><a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a></li>
-                    <li className="hx-end-note">Replies within {LEGAL.replyDays} business days</li>
-                  </>
-                )}
               </ul>
             </nav>
           ))}
         </div>
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-[rgb(5_5_6/0.2)] pt-6 text-[14px] hx-end-note">
-          <p>© 2026 {LEGAL.product} · operated by {LEGAL.operator}, {LEGAL.country}</p>
+        {/* Who operates the site, the payment provider and the YouTube API terms are on the legal pages. */}
+        <div className="mt-14 flex items-center justify-between gap-3 border-t border-[rgb(5_5_6/0.2)] pt-6 text-[14px] hx-end-note">
+          <p>© {new Date().getFullYear()} {LEGAL.product}</p>
           <ul aria-label="Heardex elsewhere" className="flex items-center gap-3">
             {SOCIAL_LINKS.map((l) => (
               <li key={l.href}>
@@ -65,13 +60,6 @@ export function Outro({ start }: { start: { href: string; label: string } }) {
               </li>
             ))}
           </ul>
-          <p>Payments by Dodo Payments, our merchant of record · Prices in US dollars</p>
-          <p className="w-full">
-            YouTube results use YouTube API Services. Using them means you agree to the{" "}
-            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer" className="underline">YouTube Terms of Service</a>; see our{" "}
-            <Link href="/legal/privacy#youtube" className="underline">privacy policy</Link> and the{" "}
-            <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="underline">Google Privacy Policy</a>.
-          </p>
         </div>
       </div>
     </footer>
