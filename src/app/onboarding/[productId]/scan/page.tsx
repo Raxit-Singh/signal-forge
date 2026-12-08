@@ -14,7 +14,7 @@ import { HistoryForm } from "@/components/history/history-form";
 import { BackfillProgress } from "@/components/history/backfill-progress";
 import { LiveIndicator, RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { StepHeader } from "../../steps";
-import { loadOnboardingProduct } from "../load";
+import { loadOnboardingProduct, showsPlanStep } from "../load";
 
 export const metadata: Metadata = { title: "Historical search" };
 // The start action keeps working after responding (see actions/history.ts).
@@ -24,6 +24,7 @@ export const maxDuration = 60;
 export default async function HistoryStep({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
   const product = await loadOnboardingProduct(productId);
+  const plan = await showsPlanStep(product.workspace_id, product.id);
   const setup = sourceSetup();
   const configured = setup.filter((s) => s.configured);
 
@@ -38,7 +39,7 @@ export default async function HistoryStep({ params }: { params: Promise<{ produc
   return (
     <RealtimeProvider workspaceId={product.workspace_id} productId={product.id}>
       <StepHeader
-        step={5}
+        step={5} plan={plan}
         title="Historical search"
         description="Find what people have already said about your product."
       />

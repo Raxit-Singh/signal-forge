@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { requireWorkspaceRole, AuthorizationError } from "@/lib/server/session";
+import { getProducts, getWorkspacePlan, requireWorkspaceRole, AuthorizationError } from "@/lib/server/session";
 import { uuidSchema } from "@/lib/validation/schemas";
 
 export interface OnboardingProduct {
@@ -14,6 +14,17 @@ export interface OnboardingProduct {
   target_audience: string | null;
   github_repo: string | null;
   onboarding_step: number;
+}
+
+/**
+ * The Plan step is only for someone's first product on the Free plan. Adding another product, or an account
+ * that already pays, skips it (plans are changed in Settings → Plan & billing).
+ */
+export async function showsPlanStep(workspaceId: string, productId?: string): Promise<boolean> {
+  const account = await getWorkspacePlan(workspaceId);
+  if (account.plan.priceCentsMonthly > 0 || account.internalGrant) return false;
+  const products = account.activeProducts ?? (await getProducts(workspaceId)).length;
+  return products - (productId ? 1 : 0) <= 0;
 }
 
 /** Loads a product for onboarding; 404s for anything the user can't see (RLS) or manage. */

@@ -6,6 +6,7 @@ import { checkProductLimit } from "@/lib/domain/plans";
 import { Card, CardContent } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { StepHeader } from "../steps";
+import { showsPlanStep } from "../[productId]/load";
 import { ProductForm } from "@/components/product-form";
 
 export const metadata: Metadata = { title: "Add your product" };
@@ -18,11 +19,13 @@ export default async function AddProductPage() {
   // One plan per account: products in the owner's other workspaces count too.
   const limit = checkProductLimit(plan, activeProducts ?? products.length);
   const canManage = hasRole(workspace.role, "admin");
+  const planStep = await showsPlanStep(workspace.id);
 
   return (
     <>
       <StepHeader
         step={1}
+        plan={planStep}
         title="Add your product"
         description="Only the name is required."
       />

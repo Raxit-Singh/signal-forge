@@ -10,7 +10,7 @@ import { PlanCards } from "@/components/billing/plan-cards";
 import { AutoRefresh } from "@/components/time";
 import { Button } from "@/components/ui/button";
 import { StepHeader } from "../../steps";
-import { loadOnboardingProduct } from "../load";
+import { loadOnboardingProduct, showsPlanStep } from "../load";
 import { PLAN_COOKIE, parsePlanChoice } from "@/lib/domain/plan-choice";
 
 export const metadata: Metadata = { title: "Choose your plan" };
@@ -21,8 +21,8 @@ export default async function PlanStep({ params, searchParams }: { params: Promi
   const { checkout } = await searchParams;
   const product = await loadOnboardingProduct(productId);
   const next = `/onboarding/${product.id}/keywords`;
-  const account = await getWorkspacePlan(product.workspace_id);
-  if (account.plan.priceCentsMonthly > 0 || account.internalGrant) redirect(next);
+  const [account, plan] = await Promise.all([getWorkspacePlan(product.workspace_id), showsPlanStep(product.workspace_id, product.id)]);
+  if (!plan) redirect(next);
 
   if (checkout === "done") {
     return (

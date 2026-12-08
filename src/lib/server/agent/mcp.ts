@@ -113,12 +113,13 @@ export function buildMcpServer(admin: SupabaseClient, who: McpPrincipal): McpSer
     { issue_id: z.string().uuid(), page: z.number().int().min(1).max(20).default(1) }, SCOPES.read, async ({ issue_id, page }) => {
       const c = await clusterInWorkspace(admin, who, issue_id);
       if (!c) throw new AgentError("Issue not found in this workspace.");
-      const { data: members } = await admin.from("feedback_cluster_members").select("mention_id").eq("cluster_id", issue_id).eq("workspace_id", who.workspaceId).limit(400);
-      const ids = (members ?? []).map((m) => m.mention_id as string);
-      const { data, count } = ids.length
-        ? await admin.from("mentions").select("source, source_url, published_at, title, content, sentiment, ai_severity", { count: "exact" })
-            .in("id", ids).eq("workspace_id", who.workspaceId).order("published_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1)
-        : { data: [], count: 0 };
+      // Joined through the membership table: listing every member id in the URL fails for large issues.
+      const { data, count, error } = await admin.from("mentions")
+        .select("source, source_url, published_at, title, content, sentiment, ai_severity, feedback_cluster_members!inner(cluster_id)", { count: "exact" })
+        .eq("feedback_cluster_members.cluster_id", issue_id).eq("workspace_id", who.workspaceId)
+        .order("published_at", { ascending: false }).order("id", { ascending: false })
+        .range((page - 1) * PAGE, page * PAGE - 1);
+      if (error) throw new Error(`Failed to load issue evidence: ${error.message}`);
       return {
         page, total: count ?? 0, has_more: (count ?? 0) > page * PAGE, note: UNTRUSTED,
         posts: (data ?? []).map((m) => ({ source: m.source, url: m.source_url, published: m.published_at, title: m.title, text: (m.content as string | null)?.slice(0, 1500) ?? null, sentiment: m.sentiment, severity: m.ai_severity })),

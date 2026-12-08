@@ -7,13 +7,14 @@ import { KeywordEditor, type EditableAlias } from "@/components/keyword-editor";
 import { fitSuggestionsToAllowance } from "@/lib/domain/keyword-allowance";
 import { getKeywordSlots } from "@/lib/server/session";
 import { StepHeader } from "../../steps";
-import { loadOnboardingProduct } from "../load";
+import { loadOnboardingProduct, showsPlanStep } from "../load";
 
 export const metadata: Metadata = { title: "Keywords" };
 
 export default async function KeywordsStep({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
   const product = await loadOnboardingProduct(productId);
+  const plan = await showsPlanStep(product.workspace_id, product.id);
 
   const supabase = await createClient();
   const { data: saved } = await supabase
@@ -59,7 +60,7 @@ export default async function KeywordsStep({ params }: { params: Promise<{ produ
   return (
     <>
       <StepHeader
-        step={3}
+        step={3} plan={plan}
         title="Keywords to listen for"
         description="We'll collect posts that mention these words. Your product name is always on."
       />

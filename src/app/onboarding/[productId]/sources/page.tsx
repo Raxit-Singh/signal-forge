@@ -4,17 +4,18 @@ import { PlatformMark } from "@/components/brand-logo";
 import { advanceOnboardingAction } from "@/app/actions/product";
 import { sourceSetup } from "@/lib/server/collection/sources";
 import { StepHeader } from "../../steps";
-import { loadOnboardingProduct } from "../load";
+import { loadOnboardingProduct, showsPlanStep } from "../load";
 
 export const metadata: Metadata = { title: "Platforms" };
 
 export default async function SourcesStep({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
   const product = await loadOnboardingProduct(productId);
+  const plan = await showsPlanStep(product.workspace_id, product.id);
   const sources = sourceSetup().filter((x) => x.configured);
   return (
     <>
-      <StepHeader step={4} title="Where we listen"
+      <StepHeader step={4} plan={plan} title="Where we listen"
         description={<>Heardex checks these {sources.length} platforms for {product.name} around the clock. Nothing to connect or configure.</>} />
       <div className="grid gap-6">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Platforms">

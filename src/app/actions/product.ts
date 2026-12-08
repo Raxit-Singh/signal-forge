@@ -15,6 +15,7 @@ import {
 } from "@/lib/server/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncOptimizedQueries } from "@/lib/server/collection/query-sync";
+import { showsPlanStep } from "@/app/onboarding/[productId]/load";
 import { rememberOptions } from "@/lib/server/consent";
 
 /** Rebuilds a product's per-platform query groups (after the caller's authorization check). */
@@ -75,7 +76,8 @@ export async function createProductAction(_: ActionState, formData: FormData): P
   if (error) return productWriteError(error, "createProduct");
 
   (await cookies()).set(PRODUCT_COOKIE, data.id as string, await rememberOptions(COOKIE_OPTS));
-  redirect(`/onboarding/${data.id}/plan`);
+  const planStep = await showsPlanStep(workspace.id, data.id as string);
+  redirect(`/onboarding/${data.id}/${planStep ? "plan" : "keywords"}`);
 }
 
 export async function updateProductAction(_: ActionState, formData: FormData): Promise<ActionState> {
