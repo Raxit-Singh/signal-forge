@@ -45,6 +45,15 @@ export interface PlanRow {
   retired_at?: string | null;
 }
 
+/**
+ * A plan as the public pages offer it: a yearly price is only shown when that option can be bought (a plan sold
+ * online with no yearly product, such as one waiting on the payment provider, is monthly only).
+ */
+export function planForSale(row: PlanRow & { dodo_product_id?: string | null; dodo_yearly_product_id?: string | null }): Plan {
+  const plan = planFromRow(row);
+  return row.dodo_product_id && !row.dodo_yearly_product_id ? { ...plan, priceCentsYearly: null } : plan;
+}
+
 export function planFromRow(row: PlanRow): Plan {
   const features: Record<string, boolean> = {};
   if (row.features && typeof row.features === "object") {

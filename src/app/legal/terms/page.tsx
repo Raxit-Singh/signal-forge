@@ -40,7 +40,7 @@ export default function TermsPage() {
 
       <h2>3. Plans and payment</h2>
       <ul>
-        <li>There is a free plan and paid plans, billed monthly or yearly. Each plan&rsquo;s prices, keyword limit and monthly mention allowance are shown on the <Link href="/#pricing">pricing section</Link> and on your billing page.</li>
+        <li>There is a free plan and paid plans, billed monthly or yearly. Each plan&rsquo;s prices, keyword limit and monthly mention allowance are shown on the <Link href="/pricing">pricing page</Link> and on your billing page.</li>
         <li>The free plan costs nothing and never turns into a paid plan on its own. Its limits may change; we will tell you first.</li>
         <li>
           Payments are processed by <strong>Dodo Payments</strong>, our merchant of record. Dodo Payments sells the

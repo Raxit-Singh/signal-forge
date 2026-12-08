@@ -41,7 +41,7 @@ export function SiteNav({ start, theme = false }: { start: { href: string; label
       <span className="hx-nav-wide"><ProductMenu /></span>
       <Link href="/docs" className="hx-nav hx-nav-wide">Docs</Link>
       <Link href="/blog" className="hx-nav hx-nav-wide">Blog</Link>
-      <Link href="/#pricing" className="hx-nav hx-nav-wide">Pricing</Link>
+      <Link href="/pricing" className="hx-nav hx-nav-wide">Pricing</Link>
       {theme && <ThemeToggle />}
       <AccountLink start={start} className="hx-nav is-primary hx-rise hx-fill whitespace-nowrap" />
       <MobileMenu signIn={start.href !== "/overview"} />

@@ -23,7 +23,7 @@ export const SOCIAL_LINKS = [
 
 /** The site's links by category. The footer and the phone menu both show these, so they can't drift apart. */
 export const SITE_SECTIONS: ReadonlyArray<{ title: string; links: readonly SiteLink[] }> = [
-  { title: "Product", links: [...PRODUCT_PAGES.map((p) => ({ href: `/product/${p.slug}`, label: p.name })), { href: "/#pricing", label: "Pricing" }] },
+  { title: "Product", links: [...PRODUCT_PAGES.map((p) => ({ href: `/product/${p.slug}`, label: p.name })), { href: "/pricing", label: "Pricing" }] },
   { title: "Resources", links: [{ href: "/docs", label: "Docs" }, { href: "/blog", label: "Blog" }, { href: "/alternatives", label: "Alternatives" }, { href: "/#faq", label: "FAQ" }] },
   { title: "Company", links: [{ href: "/about", label: "About" }, { href: "/legal/contact", label: "Contact and support" }] },
   { title: "Legal", links: [{ href: "/legal/terms", label: "Terms of Service" }, { href: "/legal/privacy", label: "Privacy Policy" }, { href: "/legal/cookies", label: "Cookie Policy" }, { href: "/legal/refunds", label: "Refund Policy" }] },

@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ({ url: `${site}${path}`, priority, ...(lastModified ? { lastModified } : {}) });
   return [
     page("/", 1),
+    page("/pricing", 0.9),
     ...PRODUCT_PAGES.map((p) => page(`/product/${p.slug}`, 0.9)),
     ...DOCS.map((d) => page(d.slug ? `/docs/${d.slug}` : "/docs", 0.7)),
     page("/about", 0.5),

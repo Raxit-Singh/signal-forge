@@ -30,6 +30,14 @@ export interface Competitor {
   source: { label: string; href: string }[];
   /** Shown above the comparison, e.g. a product that has shut down. */
   notice?: string;
+  /** When this competitor's facts were last re-read, if later than CHECKED. */
+  checked?: string;
+  /** For the most-searched comparisons: the search title, the page heading, and a description builder (Heardex's entry price is passed in). */
+  seo?: { title: string; h1: string; description: (heardexFrom: string) => string };
+  /** What their plans cost over a year, plan by plan (from `source`). */
+  yearCost?: string[];
+  /** Questions people searching for an alternative ask; `h` carries Heardex's numbers from the plans table. */
+  faq?: (h: { from: string; free: string }) => Array<{ q: string; a: string }>;
 }
 
 const NOT_LISTED = "Not listed on their pricing page";
@@ -46,12 +54,12 @@ export const COMPETITORS: Competitor[] = [
       billing: "Annual billing shown; monthly toggle offered (annual saves up to 20%)",
       entry: "Pro: 10 keywords, 15,000 mentions a month, hourly refresh",
       overLimit: "Extra mentions billed at $0.013 each on Pro (a monthly spend cap can be set)",
-      sources: "Reddit, Bluesky, DEV, LinkedIn, X, TikTok, Hacker News, YouTube, GitHub, Stack Overflow and reviews on Pro; podcasts, newsletters, news and web from Scale",
-      extras: "API, webhooks, MCP server, Slack and email alerts, AI relevance scoring, tagging and sentiment, unlimited seats",
+      sources: "X, Reddit, LinkedIn, Bluesky, DEV, TikTok, Instagram, Facebook, Hacker News, YouTube, GitHub, Stack Overflow and reviews on Pro; podcasts, newsletters, news and web from Scale",
+      extras: "API, webhooks and an MCP server on every plan, Slack and email alerts, AI relevance scoring, tagging and sentiment, unlimited seats",
       builtFor: "Teams monitoring their brand and competitors",
     },
     stronger: [
-      "An API, webhooks and Slack alerts on every plan. Heardex doesn't offer these yet.",
+      "An API, webhooks and Slack alerts on every plan. Heardex has an MCP connector, but no API, webhooks or Slack alerts yet.",
       "Podcasts and newsletters as sources (on Scale and up).",
       "More keywords and mentions on its entry plan, and real-time refresh on Scale.",
     ],
@@ -64,6 +72,30 @@ export const COMPETITORS: Competitor[] = [
     pickThem: "You need an API or webhooks today, or podcast and newsletter coverage.",
     pickUs: "You're a product team that wants to know what users complain about and ask for, without paying per extra mention.",
     source: [{ label: "octolens.com/pricing", href: "https://octolens.com/pricing" }],
+    checked: "9 December 2026",
+    seo: {
+      title: "Octolens Alternative: Cheaper, No Overage Fees | Heardex",
+      h1: "A cheaper Octolens alternative for product teams",
+      description: (from) => `Octolens starts at $159/month billed annually. Heardex starts at ${from}/month, has a free plan and never bills for extra mentions. Compare price and features.`,
+    },
+    yearCost: [
+      "Pro: $1,908 a year ($159/month billed annually): 10 keywords, 15,000 mentions a month",
+      "Scale: $5,988 a year ($499/month billed annually): 40 keywords, 50,000 mentions a month",
+      "Max: $19,188 a year ($1,599/month, annual only): 100 keywords, 250,000 mentions a month",
+      "Extra mentions billed on top: $0.013 each on Pro, $0.01 on Scale, $0.008 on Max",
+    ],
+    faq: (h) => [
+      { q: "Is Heardex cheaper than Octolens?",
+        a: `Heardex has a free plan, and paid plans start at ${h.from}/month, billed monthly or yearly. Octolens starts at $159/month billed annually, after a 7-day trial. Octolens's entry plan includes more (10 keywords and 15,000 mentions a month), so compare at the volume you need.` },
+      { q: "Does Heardex charge for extra mentions like Octolens?",
+        a: "No. When a month's mentions run out, new ones are held until your allowance renews, and nothing extra is charged. Octolens bills extra mentions at its plan rate ($0.013 each on Pro), with an optional monthly spend cap." },
+      { q: "Does Heardex have an API or webhooks?",
+        a: "Not yet. Heardex has an MCP connector, so you can ask Claude, ChatGPT, Cursor or any MCP app about your mentions and issues. Octolens offers an API, webhooks and an MCP server on every plan." },
+      { q: "Can I try Heardex before paying?",
+        a: `Yes. The free plan needs no card: ${h.free}.` },
+      { q: "What does Heardex do that Octolens doesn't list?",
+        a: "Heardex groups mentions about the same problem into one issue and ranks issues by how many people raise them and whether they're growing, so a product team sees what to fix first." },
+    ],
   },
   {
     slug: "brand24",

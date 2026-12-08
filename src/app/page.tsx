@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createPublicClient } from "@/lib/supabase/public";
-import { planFromRow, type PlanRow } from "@/lib/domain/plans";
+import { planForSale, type PlanRow } from "@/lib/domain/plans";
 import { Landing } from "@/components/landing/landing";
 import { FAQ_TEXT } from "@/components/landing/faq";
 import { INDEXED, SOCIAL_LINKS } from "@/lib/marketing";
@@ -28,7 +28,7 @@ export const revalidate = 3600;
 export default async function Home() {
   // The public plans, as the billing page lists them; if they can't be read the page simply has no pricing.
   const { data: rows } = await createPublicClient().from("plans").select("*").eq("is_public", true).order("sort_order");
-  const plans = (rows ?? []).map((r) => planFromRow(r as PlanRow)).filter((p) => !p.retired);
+  const plans = (rows ?? []).map((r) => planForSale(r as PlanRow)).filter((p) => !p.retired);
   const ld = homeStructuredData(publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, ""), {
     plans,
     sameAs: SOCIAL_LINKS.map((l) => l.href),

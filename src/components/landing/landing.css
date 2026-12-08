@@ -1257,3 +1257,8 @@ html.light .hx .hx-steps li span { color: var(--red-text); }
 .hx-theme svg { grid-area: 1 / 1; transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease; }
 .hx-theme[data-dark="true"] .hx-theme-moon, .hx-theme[data-dark="false"] .hx-theme-sun { opacity: 0; transform: rotate(-90deg) scale(0.4); }
 @media (prefers-reduced-motion: reduce) { .hx-theme svg { transition: none; } }
+
+/* Pricing page: plan columns share the width equally after the label column. */
+.hx-alt-table.is-plans table { table-layout: fixed; }
+.hx-alt-table.is-plans tbody th { width: 20%; }
+.hx-alt-table.is-plans td { width: auto; color: var(--ink); }

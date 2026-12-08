@@ -24,7 +24,11 @@ function lines(p: Plan) {
 }
 
 /** After the story: the plans, side by side, monthly or yearly. The one that tracks competitors is lit. */
-export function Pricing({ plans, start: signedOut }: { plans: Plan[]; start: { href: string; label: string } }) {
+export function Pricing({ plans, start: signedOut, title }: {
+  plans: Plan[]; start: { href: string; label: string };
+  /** On the pricing page the section's heading is the page's h1, with this text. */
+  title?: string;
+}) {
   const start = useStart(signedOut);
   const signedIn = useSignedIn();
   // A paid plan goes to its checkout: through sign-up and onboarding's plan step, or straight to billing when signed in.
@@ -57,7 +61,9 @@ export function Pricing({ plans, start: signedOut }: { plans: Plan[]; start: { h
   return (
     <section id="pricing" className="hx-frame relative mx-auto max-w-[1560px] py-[clamp(96px,14vh,160px)]" aria-labelledby="pricing-title">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-end lg:gap-10">
-        <h2 id="pricing-title" className="text-[clamp(36px,5vw,80px)] font-semibold leading-[0.98] tracking-[-0.045em]">Pay for what you hear.</h2>
+        {title
+          ? <h1 id="pricing-title" className="text-[clamp(36px,5vw,80px)] font-semibold leading-[0.98] tracking-[-0.045em]">{title}</h1>
+          : <h2 id="pricing-title" className="text-[clamp(36px,5vw,80px)] font-semibold leading-[0.98] tracking-[-0.045em]">Pay for what you hear.</h2>}
         <p className="max-w-[52ch] text-[length:var(--step-lead)] leading-snug text-[var(--muted)] lg:justify-self-end">
           Plans differ in how many keywords we search for and how many mentions a month we bring you. One keyword tracks one name: your product or a competitor.
         </p>

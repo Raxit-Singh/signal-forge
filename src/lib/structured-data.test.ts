@@ -16,7 +16,7 @@ test("SoftwareApplication with name, description, url and offers", () => {
   assert.equal(app.name, "Heardex");
   assert.equal(app.url, "https://www.heardex.com");
   assert.ok(app.description);
-  assert.deepEqual(app.offers, [{ "@type": "Offer", name: "Starter", price: "70.00", priceCurrency: "USD", url: "https://www.heardex.com/#pricing", category: "subscription" }]);
+  assert.deepEqual(app.offers, [{ "@type": "Offer", name: "Starter", price: "70.00", priceCurrency: "USD", url: "https://www.heardex.com/pricing", category: "subscription" }]);
 });
 
 test("Organization with contactPoint and address", () => {

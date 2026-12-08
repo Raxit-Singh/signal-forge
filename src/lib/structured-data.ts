@@ -33,7 +33,7 @@ export function homeStructuredData(base: string, opts: { plans: readonly LdPlan[
             name: p.name,
             price: (p.priceCentsMonthly / 100).toFixed(2),
             priceCurrency: p.currency.toUpperCase(),
-            url: `${base}/#pricing`,
+            url: `${base}/pricing`,
             category: "subscription",
           })),
         }
