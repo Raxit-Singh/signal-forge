@@ -17,12 +17,12 @@ export interface OnboardingProduct {
 }
 
 /**
- * The Plan step is only for someone's first product on the Free plan. Adding another product, or an account
- * that already pays, skips it (plans are changed in Settings → Plan & billing).
+ * The Plan step belongs to someone's first product, paid or not, so the steps don't renumber after they pay
+ * (an account that already pays passes straight through it). Adding another product never shows it: plans are
+ * changed in Settings → Plan & billing.
  */
 export async function showsPlanStep(workspaceId: string, productId?: string): Promise<boolean> {
   const account = await getWorkspacePlan(workspaceId);
-  if (account.plan.priceCentsMonthly > 0 || account.internalGrant) return false;
   const products = account.activeProducts ?? (await getProducts(workspaceId)).length;
   return products - (productId ? 1 : 0) <= 0;
 }

@@ -22,7 +22,7 @@ export default async function PlanStep({ params, searchParams }: { params: Promi
   const product = await loadOnboardingProduct(productId);
   const next = `/onboarding/${product.id}/keywords`;
   const [account, plan] = await Promise.all([getWorkspacePlan(product.workspace_id), showsPlanStep(product.workspace_id, product.id)]);
-  if (!plan) redirect(next);
+  if (!plan || account.plan.priceCentsMonthly > 0 || account.internalGrant) redirect(next);
 
   if (checkout === "done") {
     return (
