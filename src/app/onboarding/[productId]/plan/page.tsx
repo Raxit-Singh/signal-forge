@@ -53,7 +53,7 @@ export default async function PlanStep({ params, searchParams }: { params: Promi
 
   return (
     <>
-      <StepHeader step={2} title="Choose your plan" description="Paid plans search every platform and go further back in history." />
+      <StepHeader step={2} title="Choose your plan" description="Paid plans check more often, track more keywords and go further back in history." />
       <div className="grid gap-5">
         {checkout === "cancelled" && <p role="status" className="text-[13px] text-muted-foreground">Checkout cancelled. Nothing was charged.</p>}
         <PlanCards plans={plans} priced={priced} workspaceId={product.workspace_id} mode="checkout"

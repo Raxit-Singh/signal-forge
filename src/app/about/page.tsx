@@ -43,7 +43,7 @@ export default function AboutPage() {
             <li><strong>Public posts only.</strong> {product} reads what anyone can already see.</li>
             <li><strong>Facts before guesses.</strong> Ranking starts from what can be counted. AI judgements such as severity are shown separately.</li>
             <li><strong>No surprise bills.</strong> When a month&apos;s mentions run out, new ones wait; there are no overage charges and plans never upgrade on their own.</li>
-            <li><strong>No tracking.</strong> The site uses only the cookies needed to sign in and remember settings. See the <Link href="/legal/cookies">cookie policy</Link>.</li>
+            <li><strong>No tracking.</strong> The site uses only the cookies needed to sign in and remember settings, and counts visits as anonymous daily totals. See the <Link href="/legal/cookies">cookie policy</Link>.</li>
             <li><strong>Leave any time.</strong> Billing is monthly or yearly, and you can cancel any time. See the <Link href="/legal/refunds">refund policy</Link>.</li>
           </ul>
 

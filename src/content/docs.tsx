@@ -19,15 +19,14 @@ const every = (m: number) => (m >= 10080 ? "once a week" : m >= 1440 ? "once a d
 const A = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href}>{children}</Link>;
 
 /** Platforms, as the source adapters and their collection profiles define them (src/lib/sources). */
-export const FREE_PLATFORMS: Array<[string, string, string]> = [
+/** Every platform, on every plan: what is searched and how far back. */
+export const PLATFORMS: Array<[string, string, string]> = [
   ["Hacker News", "Stories and comments that contain a keyword", "Full archive"],
   ["GitHub", "Public issues with a keyword in the title or body", "Full history (up to 1,000 results per search, older ones reached by narrowing the dates)"],
   ["Stack Overflow", "Questions and answers", "Full history"],
   ["Bluesky", "Posts and replies", "What Bluesky's search index holds (not a complete archive)"],
   ["DEV", "Articles tagged with a keyword, and their comments", "Newest 100 articles per tag"],
   ["App Store", "Reviews of your app (from its App Store link)", "Most recent reviews (Apple's feed holds up to 500)"],
-];
-export const PAID_PLATFORMS: Array<[string, string, string]> = [
   ["Reddit", "Posts and comments", "Posts up to 12 months back (240 per search); the newest 250 comments per search"],
   ["X", "Posts, replies and quotes", "By date range, in whole days; very busy days can't be read completely"],
   ["LinkedIn", "Public posts", "Last 30 days"],
@@ -37,6 +36,9 @@ export const PAID_PLATFORMS: Array<[string, string, string]> = [
   ["Substack", "Posts and notes", "Posts up to 12 months back; the newest notes"],
   ["News", "News articles", "Up to 100 articles per search, within a year"],
   ["Web", "Web pages", "Ranked results within a year (pages often have no publication date)"],
+  ["YouTube", "Videos, and comments on the ones about you", "Newest 50 videos per search"],
+  ["Google Play", "Reviews of your app, once you connect your Play Console", "About the last week when you connect, then every new review"],
+  ["Trustpilot", "Reviews of your website", "Up to 12 months"],
 ];
 
 function PlatformTable({ rows }: { rows: Array<[string, string, string]> }) {
@@ -130,10 +132,7 @@ export const DOCS: Doc[] = [
           { x: 58.1, y: 87.1, at: [58.1, 87.1], label: "Scan schedule.", text: "When each platform is checked over the next 24 hours." },
         ]} />
         <h2>On every plan</h2>
-        <PlatformTable rows={FREE_PLATFORMS} />
-        <h2>On paid plans</h2>
-        <PlatformTable rows={PAID_PLATFORMS} />
-        <p>YouTube, Google Play reviews and Trustpilot reviews are being tested and will be listed here once they&apos;re verified.</p>
+        <PlatformTable rows={PLATFORMS} />
         <h2>How often each platform is checked</h2>
         <p>Heardex learns how often new posts arrive on each platform for each keyword and checks busy places more often than quiet ones, within your plan:</p>
         <PlanTable plans={plans} cols={[
@@ -246,7 +245,7 @@ export const DOCS: Doc[] = [
     description: "How mentions are classified, grouped into issues and ranked.",
     Body: () => (
       <>
-        <p>On paid plans, Heardex turns relevant mentions into issues: one issue per problem or request, with every post behind it. They&apos;re on the Issues page, and Insights goes deeper into each one.</p>
+        <p>Heardex turns relevant mentions into issues: one issue per problem or request, with every post behind it. They&apos;re on the Issues page, and Insights goes deeper into each one.</p>
         <h2>Classification</h2>
         <p>Each relevant mention gets a sentiment (positive, negative, neutral or mixed) and a category:</p>
         <ul>

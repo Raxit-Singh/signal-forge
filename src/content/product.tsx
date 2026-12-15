@@ -40,7 +40,7 @@ export const PRODUCT: ProductPage[] = [
     ],
     plans: (plans) => {
       const on = plans.filter((p) => p.features.feedback_intelligence).map((p) => p.name);
-      return [on.length ? `Included on ${on.join(", ")}.` : "Not on any public plan yet.", "The Free plan shows mentions and sentiment, without issue ranking."];
+      return [on.length ? `Included on ${on.join(", ")}.` : "Not on any public plan yet."];
     },
     limits: [
       "Classification is done by AI and can be wrong; every issue links to the original posts so you can check.",

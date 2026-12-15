@@ -29,7 +29,8 @@ export default function PrivacyPage() {
         <li><strong>Connections and keys you choose to add:</strong> for example a GitHub, Discord or Google Play connection, or your own AI provider key. These are stored encrypted, tied to your workspace.</li>
         <li><strong>Billing details:</strong> your plan, billing interval, subscription status and Dodo Payments customer id. Card details are entered on Dodo Payments&rsquo; checkout and never reach us.</li>
         <li><strong>Support messages:</strong> what you write to us and our replies.</li>
-        <li><strong>Technical data:</strong> sign-in sessions, IP address and browser information in server logs, kept for security and fixing errors. We don&rsquo;t use analytics or advertising trackers.</li>
+        <li><strong>Technical data:</strong> sign-in sessions, IP address and browser information in server logs, kept for security and fixing errors. We don&rsquo;t use advertising trackers.</li>
+        <li><strong>Visit counts:</strong> how many times each public page was opened and which site or link visits came from, kept only as daily totals. No cookies, IP addresses or anything else that identifies a visitor is stored with them.</li>
         <li><strong>Public mentions:</strong> public posts that contain your keywords. See the next section.</li>
       </ul>
 

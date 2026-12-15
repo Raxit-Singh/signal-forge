@@ -47,7 +47,7 @@ const ROWS: Array<[string, (p: Plan) => string]> = [
   ["Competitors per product", (p) => (p.maxCompetitorsPerProduct ? n(p.maxCompetitorsPerProduct) : "–")],
   ["History search", (p) => history(p.historyDays)],
   ["Checked", (p) => every(p.monitoringIntervalMinutes)],
-  ["Platforms", (p) => (p.priceCentsMonthly ? "All, incl. Reddit, X, LinkedIn, news and the web" : "Hacker News, GitHub, Stack Overflow, Bluesky, DEV, app reviews")],
+  ["Platforms", () => "All 18, incl. Reddit, X and LinkedIn"],
   ["Reports", (p) => (p.features.daily_reports ? "Daily and weekly" : p.features.weekly_reports ? "Weekly" : "–")],
   ["Issues ranked by AI", (p) => (p.features.feedback_intelligence ? "Yes" : "–")],
   ["MCP connector", () => "Yes"],

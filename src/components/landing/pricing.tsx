@@ -1,5 +1,6 @@
 "use client";
 
+import { visitSource } from "@/components/traffic";
 import Link from "next/link";
 import { useSignedIn, useStart } from "@/components/marketing/signed-in";
 import { useRef, useState } from "react";
@@ -126,7 +127,7 @@ export function Pricing({ plans, start: signedOut, title }: {
                 const cls = `hx-nav hx-rise hx-fill mt-auto justify-center${p.id === lit ? " is-primary" : " is-quiet"}`;
                 const label = free ? start.label : `Choose ${p.name}`;
                 // /start sets a cookie in a route handler, so it needs a full page request.
-                return href.startsWith("/start") ? <a href={href} className={cls}>{label}</a> : <Link href={href} className={cls}>{label}</Link>;
+                return href.startsWith("/start") ? <a href={href} className={cls} onClick={(e) => { const from = visitSource(); if (from) e.currentTarget.href = `${href}&ref=${encodeURIComponent(from)}`; }}>{label}</a> : <Link href={href} className={cls}>{label}</Link>;
               })()}
             </li>
           );

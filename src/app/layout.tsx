@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { CookieBanner } from "@/components/cookie-banner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Traffic } from "@/components/traffic";
 import { publicEnv } from "@/lib/env";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange scriptProps={{ type: "text/plain" }}>
           {children}
           <CookieBanner />
+          <Traffic />
         </ThemeProvider>
       </body>
     </html>

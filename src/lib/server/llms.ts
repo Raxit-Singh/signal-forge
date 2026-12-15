@@ -3,11 +3,11 @@
 // Prices and limits come from the plans table, like every other page.
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { formatPrice, intervalPrice, planFromRow, type PlanRow } from "@/lib/domain/plans";
+import { formatPrice, intervalPrice, planForSale, type PlanRow } from "@/lib/domain/plans";
 import { resourceUrl } from "@/lib/agent/oauth";
 import { site } from "@/lib/server/agent/http";
 import { PRODUCT_PAGES } from "@/lib/marketing";
-import { DOCS, FREE_PLATFORMS, PAID_PLATFORMS } from "@/content/docs";
+import { DOCS, PLATFORMS } from "@/content/docs";
 import { POSTS } from "@/content/blog";
 import { COMPETITORS } from "@/lib/alternatives";
 import { LEGAL } from "@/lib/legal";
@@ -18,7 +18,7 @@ const n = (v: number) => v.toLocaleString("en-US");
 export async function llmsText(): Promise<string> {
   const base = site();
   const { data } = await (await createClient()).from("plans").select("*").eq("is_public", true).order("sort_order");
-  const plans = (data ?? []).map((r) => planFromRow(r as PlanRow)).filter((p) => !p.retired);
+  const plans = (data ?? []).map((r) => planForSale(r as PlanRow)).filter((p) => !p.retired);
   const link = (path: string, title: string, about?: string) => `- [${title}](${base}${path})${about ? `: ${about}` : ""}`;
 
   const planLines = plans.map((p) => {
@@ -58,10 +58,7 @@ export async function llmsText(): Promise<string> {
     "## Platforms",
     "",
     "On every plan:",
-    ...FREE_PLATFORMS.map(([p, what, back]) => `- ${p}: ${what}; ${back.charAt(0).toLowerCase()}${back.slice(1)}`),
-    "",
-    "On paid plans:",
-    ...PAID_PLATFORMS.map(([p, what, back]) => `- ${p}: ${what}; ${back.charAt(0).toLowerCase()}${back.slice(1)}`),
+    ...PLATFORMS.map(([p, what, back]) => `- ${p}: ${what}; ${back.charAt(0).toLowerCase()}${back.slice(1)}`),
     "",
     "## Comparisons",
     "",

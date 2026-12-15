@@ -12,7 +12,7 @@ const QA: Array<{ q: string; a: React.ReactNode }> = [
   },
   {
     q: "Where does Heardex look?",
-    a: "Every plan searches Hacker News, GitHub, Stack Overflow, Bluesky, DEV and app store reviews. Paid plans add Reddit, X, LinkedIn, TikTok, Instagram, Facebook, Substack, news and the wider web.",
+    a: "Every plan, Free included, searches Reddit, X, LinkedIn, TikTok, Instagram, Facebook, YouTube, Hacker News, GitHub, Stack Overflow, Bluesky, DEV, Substack, App Store, Google Play and Trustpilot reviews, news and the wider web. Free checks less often and goes back 30 days; paid plans check as often as hourly and go back further.",
   },
   {
     q: "How do keywords and competitors work?",

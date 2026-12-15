@@ -64,7 +64,7 @@ function heardexFacts(plans: Plan[]) {
     billing: "Monthly or yearly; cancel any time",
     entry: first ? `${first.name}: ${n(first.maxKeywords)} keyword${first.maxKeywords === 1 ? "" : "s"}, ${n(first.monthlyMentionLimit)} mentions a month` : "—",
     overLimit: "No overage charges: new mentions are held until your allowance renews",
-    sources: "Hacker News, GitHub, Stack Overflow, Bluesky, DEV and app store reviews on every plan; Reddit, X, LinkedIn, TikTok, Instagram, Facebook, Substack, news and the web on paid plans",
+    sources: "Reddit, X, LinkedIn, TikTok, Instagram, Facebook, YouTube, Hacker News, GitHub, Stack Overflow, Bluesky, DEV, Substack, App Store, Google Play and Trustpilot reviews, news and the web, on every plan",
     extras: "Mentions ranked into bugs, feature requests and complaints, competitor tracking (from Starter), daily and weekly reports, an MCP connector for Claude, ChatGPT and other AI apps",
     builtFor: "Software and product teams",
   };
@@ -99,7 +99,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
   });
   const faq = c.faq?.({
     from: fromPrice(plans),
-    free: free ? `${n(free.maxKeywords)} keyword and ${n(free.monthlyMentionLimit)} mentions a month on Hacker News, GitHub, Stack Overflow, Bluesky, DEV and app store reviews` : "",
+    free: free ? `${n(free.maxKeywords)} keyword and ${n(free.monthlyMentionLimit)} mentions a month across every platform` : "",
   });
 
   return (

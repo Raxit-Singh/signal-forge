@@ -122,7 +122,7 @@ export const config = {
   matcher: [
     // Skip static assets and the scheduler endpoint (authenticated by its own secret).
     // Also skipped: the MCP server, OAuth endpoints and discovery documents (bearer-token or
-    // public; no browser session), the error-report tunnel, the uptime check, and the development-only routine stand-in.
-    "/((?!_next/static|_next/image|favicon.ico|api/jobs|api/mcp|api/agent/queue|api/oauth|api/dev/mock-routine|api/dev/mock-github|api/dodo/webhook|api/email/unsubscribe|api/sentry-tunnel|api/health|\\.well-known|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    // public; no browser session), the error-report tunnel, the uptime check, visit counts, and the development-only routine stand-in.
+    "/((?!_next/static|_next/image|favicon.ico|api/jobs|api/mcp|api/agent/queue|api/oauth|api/dev/mock-routine|api/dev/mock-github|api/dodo/webhook|api/email/unsubscribe|api/sentry-tunnel|api/health|api/hit|\\.well-known|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
   ],
 };

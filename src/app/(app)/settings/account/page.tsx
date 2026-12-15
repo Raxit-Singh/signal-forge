@@ -59,7 +59,10 @@ export default async function AccountSettings() {
       {staff && (
         <Card>
           <CardHeader><CardTitle>Heardex staff</CardTitle></CardHeader>
-          <CardContent className="text-[13px]"><Link href="/admin/costs" className="underline underline-offset-2">Costs dashboard</Link></CardContent>
+          <CardContent className="flex gap-4 text-[13px]">
+            <Link href="/admin/costs" className="underline underline-offset-2">Costs</Link>
+            <Link href="/admin/traffic" className="underline underline-offset-2">Traffic</Link>
+          </CardContent>
         </Card>
       )}
       <Card className="border-negative/40">

@@ -731,9 +731,13 @@ select t.ok((public.svc_reserve_api_spend('reddit', 'reddit.posts', 1, 'search',
   jsonb_build_array(jsonb_build_object('workspace_id', (select v from ids where k = 'ws_a'), 'product_id', (select v from ids where k = 'p_a'))))) ->> 'reason' = 'provider_budget_exhausted',
   'provider budget is enforced');
 delete from public.api_budgets where scope in ('provider', 'platform');
+select t.ok((select monthly_usd = 1 and pool_usd = 20 from public.plan_paid_allowances where plan_id = 'free')
+  and not exists (select 1 from public.plan_paid_allowances where plan_id <> 'free' and pool_usd is not null),
+  'Free has a small paid-source allowance inside a shared pool; paid plans have no pool');
+update public.plan_paid_allowances set monthly_usd = 0 where plan_id = 'free';
 select t.ok((public.svc_reserve_api_spend('reddit', 'reddit.posts', 1, 'search',
   jsonb_build_array(jsonb_build_object('workspace_id', (select v from ids where k = 'ws_d'), 'product_id', (select v from ids where k = 'p_d'))))) ->> 'reason' = 'workspace_budget_exhausted',
-  'free plan has no paid-source allowance');
+  'a plan without a paid-source allowance is refused');
 -- Shared fetch: dave can't pay, so only alice is billed (full share).
 insert into rv values ('shared', public.svc_reserve_api_spend('reddit', 'reddit.posts', 1, 'search', jsonb_build_array(
   jsonb_build_object('workspace_id', (select v from ids where k = 'ws_a'), 'product_id', (select v from ids where k = 'p_a')),
@@ -748,6 +752,24 @@ insert into rv values ('split', public.svc_reserve_api_spend('reddit', 'reddit.p
 select t.ok((select sum(share) from public.api_cost_allocations where ledger_id = (select (r ->> 'ledger_id')::uuid from rv where k = 'split')) = 1
   and (select count(*) from public.api_cost_allocations where ledger_id = (select (r ->> 'ledger_id')::uuid from rv where k = 'split')) = 2,
   'one shared request is split across both products');
+-- The Free pool: dave has spent half of one shared request ($0.0015).
+update public.plan_paid_allowances set pool_usd = 0.01 where plan_id = 'free';
+select t.ok((public.svc_reserve_api_spend('reddit', 'reddit.posts', 1, 'search',
+  jsonb_build_array(jsonb_build_object('workspace_id', (select v from ids where k = 'ws_d'), 'product_id', (select v from ids where k = 'p_d'))))) ->> 'ok' = 'true',
+  'Free accounts can search paid platforms while the pool has room');
+update public.plan_paid_allowances set pool_usd = 0.005 where plan_id = 'free';
+select t.ok((public.svc_reserve_api_spend('reddit', 'reddit.posts', 1, 'search',
+  jsonb_build_array(jsonb_build_object('workspace_id', (select v from ids where k = 'ws_d'), 'product_id', (select v from ids where k = 'p_d'))))) ->> 'reason' = 'workspace_budget_exhausted',
+  'all Free accounts together stay inside the pool, even with allowance left');
+select t.ok((public.svc_reserve_api_spend('reddit', 'reddit.posts', 1, 'search',
+  jsonb_build_array(jsonb_build_object('workspace_id', (select v from ids where k = 'ws_a'), 'product_id', (select v from ids where k = 'p_a'))))) ->> 'ok' = 'true',
+  'a used-up Free pool does not stop a paying account');
+select t.ok((public.svc_paid_budget_context((select v from ids where k = 'p_d')) ->> 'allowance_usd')::numeric = 5, 'budget context shows the allowance while the pool has room');
+update public.plan_paid_allowances set pool_usd = 0.001 where plan_id = 'free';
+select t.ok((public.svc_paid_budget_context((select v from ids where k = 'p_d')) ->> 'allowance_usd')::numeric = 0
+  and (public.svc_paid_budget_context((select v from ids where k = 'p_a')) ->> 'allowance_usd')::numeric > 0,
+  'with the pool used up, Free searches wait and paying ones carry on');
+update public.plan_paid_allowances set pool_usd = 20 where plan_id = 'free';
 update public.plan_paid_allowances set monthly_usd = 0 where plan_id = 'free';
 insert into public.api_budgets (scope, product_id, monthly_limit_usd) values ('product', (select v from ids where k = 'p_a'), 0.001);
 select t.ok((public.svc_reserve_api_spend('reddit', 'reddit.posts', 1, 'search',
@@ -1790,6 +1812,27 @@ update public.subscriptions set current_period_start = now() + interval '29 days
  where workspace_id = (select v from ids where k = 'acc_w2');
 select t.ok(private.ai_tokens_used((select v from ids where k = 'acc_w2'), now() + interval '29 days', 'signalforge') = 0,
   'a normal renewal a month later starts from zero');
+
+-- ===================================================================== site traffic
+set role service_role;
+select public.svc_count_hit('visit', '/', 'instagram');
+select public.svc_count_hit('visit', '/', 'instagram');
+select public.svc_count_hit('view', '/pricing', 'instagram');
+select public.svc_count_hit('signup', '/signup', 'instagram');
+select t.ok((select hits from public.site_traffic_daily where event = 'visit' and source = 'instagram') = 2, 'visits add up in one daily row');
+select t.ok((public.svc_admin_traffic(30) -> 'by_source' -> 0) = '{"source": "instagram", "visits": 2, "signups": 1}'::jsonb
+  and jsonb_array_length(public.svc_admin_traffic(30) -> 'daily') = 30 and (public.svc_admin_traffic(30) ->> 'accounts')::int > 0,
+  'traffic summary: sources with sign-ups, one entry per day, new accounts');
+insert into public.site_traffic_daily (event, path, source, hits) select 'view', '/', 'made-up-' || g, 1 from generate_series(1, 2000) g;
+select public.svc_count_hit('visit', '/', 'one-too-many');
+select t.ok(not exists (select 1 from public.site_traffic_daily where source = 'one-too-many')
+  and (select hits from public.site_traffic_daily where event = 'visit' and source = 'other') = 1, 'made-up sources cannot fill the table');
+reset role;
+set role authenticated;
+select t.throws($$select * from public.site_traffic_daily$$, 'users cannot read traffic', 'permission denied');
+select t.throws($$select public.svc_count_hit('visit', '/', 'x')$$, 'users cannot write traffic', 'permission denied');
+select t.throws($$select public.svc_admin_traffic()$$, 'users cannot read the traffic summary', 'permission denied');
+reset role;
 
 -- ===================================================================== summary
 do $$
