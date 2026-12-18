@@ -18,8 +18,8 @@ export type DemoKind = "mentions" | "monitoring" | "competitors" | "trends" | "c
 const W = 1280;
 const PRODUCT = "Acme Notes";
 
-const NAV: { group: string; items: { label: string; icon: typeof LayoutGrid; kind?: DemoKind | "overview" }[] }[] = [
-  { group: "General", items: [{ label: "Overview", icon: LayoutGrid, kind: "overview" }, { label: "Mentions", icon: MessageSquareText, kind: "mentions" }, { label: "Issues", icon: BarChart3 }] },
+const NAV: { group: string; items: { label: string; icon: typeof LayoutGrid; kind?: DemoKind | "overview" | "issues" }[] }[] = [
+  { group: "General", items: [{ label: "Overview", icon: LayoutGrid, kind: "overview" }, { label: "Mentions", icon: MessageSquareText, kind: "mentions" }, { label: "Issues", icon: BarChart3, kind: "issues" }] },
   { group: "Insights", items: [{ label: "Trends", icon: Waves, kind: "trends" }, { label: "Competitors", icon: Swords, kind: "competitors" }, { label: "Insights", icon: Lightbulb }] },
   { group: "Other", items: [{ label: "Monitoring", icon: Gauge, kind: "monitoring" }, { label: "Reports", icon: FileText }] },
 ];
@@ -72,7 +72,7 @@ export function DemoDashboard({ kind, className }: { kind: DemoKind; className?:
   );
 }
 
-export function Sidebar({ kind, owner }: { kind: DemoKind | "overview"; owner?: boolean }) {
+export function Sidebar({ kind, owner }: { kind: DemoKind | "overview" | "issues"; owner?: boolean }) {
   return (
     <aside className="dd-side dd-in-side">
       <div className="flex items-center gap-2.5 px-2 pt-1 text-[19px] font-semibold tracking-[-0.03em]">
